@@ -20,3 +20,5 @@ en PostgreSQL. No se conecta al ERP real del curso durante estas verificaciones.
 - `refunds/`: pruebas HTTP, persistencia, concurrencia, flujo integrado local y errores de HU-10. Ver el README de esa carpeta.
 
 - `returns/`: contrato HTTP, persistencia, concurrencia, flujo conectado local y errores de HU-06. Ver el README de esa carpeta.
+
+- `metrics/`: HU-18, datos persistidos para indicadores; flujo HTTP de los cuatro tipos, cronología, resultado, conservación de históricos, observaciones de calidad y migración de la vista. Ver su README.

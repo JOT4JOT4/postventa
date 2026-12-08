@@ -53,3 +53,5 @@ La autenticación, aprobación, seguimiento, KPIs y operaciones financieras o de
 inventario pertenecen a otras historias y no se implementan aquí. La disponibilidad
 de una venta no implica aplicar reglas de garantía, despacho u otras políticas
 que no están especificadas en HU-01.
+
+Para HU-18, `RequestsService.create` guarda el evento inicial con la fecha exacta de `postventa_registro`, mediante INSERT SELECT en la misma transacción. Esto evita usar un reloj diferente o truncar precisión al convertir el instante en JavaScript. El contrato HTTP de registro se conserva.

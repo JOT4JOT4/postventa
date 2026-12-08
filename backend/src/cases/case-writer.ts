@@ -33,10 +33,10 @@ export class CaseWriter {
         if (dto.reason !== undefined) row.reason = dto.reason;
         await manager.save(RequestEntity, row);
         if (previous !== dto.status) {
-          await manager.save(CaseHistoryEntity, manager.create(CaseHistoryEntity, {
+          await manager.createQueryBuilder().insert().into(CaseHistoryEntity).values({
             caseId: id, previousStatus: previous, newStatus: dto.status,
-            note: dto.note?.trim() ?? null, changedAt: new Date(),
-          }));
+            note: dto.note?.trim() ?? null, changedAt: () => 'clock_timestamp()',
+          }).execute();
         }
         return loadCaseDetail(manager, id);
       });
@@ -56,9 +56,10 @@ export class CaseWriter {
         if (await manager.exists(CaseResolutionEntity, { where: { caseId: id } })) {
           throw new ConflictException('El caso ya tiene una resolución registrada.');
         }
-        const resolution = await manager.save(CaseResolutionEntity, manager.create(CaseResolutionEntity, {
-          caseId: id, resolution: dto.resolution, resolvedAt: new Date(),
-        }));
+        await manager.createQueryBuilder().insert().into(CaseResolutionEntity).values({
+          caseId: id, resolution: dto.resolution, resolvedAt: () => 'clock_timestamp()',
+        }).execute();
+        const resolution = await manager.findOneByOrFail(CaseResolutionEntity, { caseId: id });
         return { caseId: id, resolution: resolution.resolution, resolvedAt: resolution.resolvedAt };
       });
     } catch (error) {

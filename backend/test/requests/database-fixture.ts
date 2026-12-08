@@ -12,6 +12,7 @@ import { CreateRefundRequests1794652800000 } from '../../src/database/migrations
 import { RefundEntity } from '../../src/refunds/refund.entity';
 import { ReturnEntity } from '../../src/returns/return.entity';
 import { CreateProductReturns1794652801000 } from '../../src/database/migrations/1794652801000-CreateProductReturns';
+import { CreateKpiSource1796688000000 } from '../../src/database/migrations/1796688000000-CreateKpiSource';
 
 export const databaseSuite = process.env.POSTVENTA_TEST_DATABASE_URL ? describe : describe.skip;
 
@@ -30,7 +31,7 @@ export async function openTestDatabase(prefix: string): Promise<DataSource> {
       CaseHistoryEntity, RefundEntity, ReturnEntity],
     migrations: [CreateRequests1792800000000, AlignRegistrationSchema1792886400000,
       AddCaseManagement1793000000000, BackfillInitialHistory1793088000000,
-      CreateRefundRequests1794652800000, CreateProductReturns1794652801000],
+      CreateRefundRequests1794652800000, CreateProductReturns1794652801000, CreateKpiSource1796688000000],
     extra: { options: `-c search_path=${schema}` },
   });
   await db.initialize();
