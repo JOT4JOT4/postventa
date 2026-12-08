@@ -59,3 +59,7 @@ IDs de casos antiguos con los de las tablas compartidas.
 ## Registro de devoluciones — HU-06
 
 `1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `detalle_pedido.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
+
+## Información para indicadores — HU-18
+
+`1796688000000-CreateKpiSource.ts`: `up(runner)` crea `postventa_datos_kpi` en el esquema configurado usando `../kpi-source.ts`. Expone clasificación, estados, hitos, resultado y tratamientos ya registrados, sin duplicar casos ni fabricar fechas antiguas. `down(runner)` elimina únicamente la vista y conserva los datos originales. Ver el diccionario en `../KPI_SOURCE.md`. No calcula los indicadores ni crea el dashboard de HU-19.

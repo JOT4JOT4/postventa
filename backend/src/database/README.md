@@ -29,3 +29,7 @@ externos y aplicar `npm run migration:run` desde backend. El modo de demostraci�
 - `../../database/demo/cases.sql`: semilla local de casos y su trazabilidad; se ejecuta después de migrar. Ver documentación de esa carpeta.
 
 Para HU-06, `demo-runner.ts` procesa `cases.sql`, `refunds.sql` y `returns.sql`, en ese orden, durante `seed`. El modo `prepare` extiende únicamente el esquema ficticio local con cantidades de compra, sin sobrescribir valores existentes. La migración de devoluciones no modifica esa tabla externa.
+
+## Datos para indicadores — HU-18
+
+`kpi-source.ts`: `kpiSourceName(schema)` valida y devuelve el identificador SQL calificado de `postventa_datos_kpi`; `createKpiSourceSql(schema)` devuelve el DDL de la vista, con una fila por caso y datos provenientes de las tablas transaccionales. El esquema opcional predeterminado es public; los nombres se validan con `schema-config.ts`. No abre conexiones ni modifica datos. Diccionario, calidad y límites en [KPI_SOURCE.md](KPI_SOURCE.md).

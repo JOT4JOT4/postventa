@@ -144,3 +144,11 @@ Pruebas específicas: `npm test --prefix backend -- --runInBand test/returns` y 
 ## Identidad visual
 
 La interfaz de Postventa utiliza la marca LesGo, cabecera roja con remate de bloques, logotipo amarillo, fuentes y controles coherentes con E-commerce y Compras. Incluye registro, listado, gestión de casos, devoluciones y reembolsos. La navegación y las funciones existentes se conservan. Ver `frontend/src/layout/README.md` y `frontend/src/styles/README.md` para componentes, tokens y comportamiento adaptable.
+
+## Información para indicadores — HU-18
+
+La migración nueva `1796688000000-CreateKpiSource.ts` prepara `postventa_datos_kpi`, una fuente de lectura con una fila por caso: tipo, estados, fechas de registro/revisión/decisión/término, resultado final y antecedentes de devolución/reembolso. Separa cierre de fecha de documentación de la resolución y muestra observaciones cuando faltan datos históricos, sin inventarlos. Los instantes nuevos del historial y de la resolución se registran con el reloj de PostgreSQL.
+
+Aplicar con `npm run migration:run` desde backend en el entorno local configurado; Docker lo hace al iniciar. Consultar `SELECT * FROM public.postventa_datos_kpi ORDER BY id_reclamo;` usando el esquema correspondiente. Una resolución guardada desde el formulario existente se refleja automáticamente en la vista. Para revisar incompletos: `SELECT id_reclamo, observaciones_datos FROM public.postventa_datos_kpi WHERE NOT datos_completos;`.
+
+Diccionario y semántica de fechas: `backend/src/database/KPI_SOURCE.md`. Pruebas: `npm test --prefix backend -- --runInBand test/metrics`, con PostgreSQL local exclusivo de pruebas. La vista no es un dashboard ni calcula tasas o promedios: eso pertenece a HU-19. No se modificaron otros módulos ni se aplicaron scripts a Neon; la adaptación del esquema compartido debe validarse antes de usar ese entorno.
