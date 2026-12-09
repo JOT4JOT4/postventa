@@ -4,37 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { CaseManagement } from '../src/cases/CaseManagement';
 import { CaseDetail, CaseHistoryEntry } from '../src/cases/case-api';
 
-const mockCase: CaseDetail = {
-  id: 101,
-  purchaseId: 10,
-  customerId: 20,
-  reason: 'Faltan piezas en la caja.',
-  description: 'El cliente reportó que falta el cable de alimentación.',
-  status: 'Abierto',
-  type: 'Reclamo',
-  createdAt: '2026-10-25T10:00:00Z',
-  items: [30],
-  resolution: null,
-};
+import { mockCase, mockHistory, fetchMock, response } from './case-fixtures';
 
-const mockHistory: CaseHistoryEntry[] = [
-  {
-    previousStatus: null,
-    newStatus: 'Abierto',
-    note: 'Registro inicial de solicitud',
-    changedAt: '2026-10-25T10:00:00Z',
-  },
-];
-
-const fetchMock = vi.fn();
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
-});
-
-const response = (body: unknown, ok = true) => ({
-  ok,
-  json: async () => body,
 });
 
 describe('HU-04: vista de gestión de reclamos (CaseManagement)', () => {

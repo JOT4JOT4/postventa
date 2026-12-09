@@ -1,4 +1,6 @@
-# Migraciones de HU-01
+# Migraciones del modelo local de Postventa
+
+Estas migraciones se conservan sin reescribir. Describen el contrato local del Sprint 2 y no migran automáticamente los esquemas nuevos del ERP compartido. La preparación previa al Sprint 3 alinea las entidades con este historial existente; no modifica bases remotas.
 
 ## Archivos
 
@@ -35,7 +37,7 @@ La secuencia del nuevo caso se ajusta para no reutilizar IDs existentes.
 
 ## Prerrequisito y ejecución
 
-Cargar primero las tablas compartidas acordadas: `cliente`, `pedido`, `venta`,
+En el entorno local, preparar primero las representaciones mínimas ficticias: `cliente`, `pedido`, `venta`,
 `detalle_pedido` e `inv_producto`, con sus claves del diagrama. Luego ejecutar
 `npm run migration:run` desde backend. Docker lo hace al iniciar el backend.
 Si faltan esas estructuras, la actualización falla con un mensaje administrativo;
@@ -45,3 +47,21 @@ No ejecutar sobre una BD compartida sin coordinar la ventana de migración. La
 migración completa corre en una transacción y bloquea escrituras en RECLAMO durante
 la copia. Antes de ejecutarla conviene revisar respaldo y correspondencia de los
 IDs de casos antiguos con los de las tablas compartidas.
+
+## Recuperación de historial inicial
+
+`1793088000000-BackfillInitialHistory.ts` agrega una entrada inicial solo a casos que no la tengan. `up(runner)` usa fecha y estado inicial de registro cuando existe `postventa_registro`. En registros sin metadatos, conserva el estado conocido y señala que no existe fecha inicial disponible. No modifica estados, notas existentes ni resoluciones. `down()` requiere conciliación manual para no borrar trazabilidad.
+
+## Registro de reembolsos — HU-10
+
+`1794652800000-CreateRefundRequests.ts`: `up(runner)` crea `reembolso` con ID generado, FK a `reclamo`, monto NUMERIC(15,2) positivo, estado inicial Pendiente, fecha con zona y UNIQUE por caso. No altera las tablas previas. `down()` exige conciliación manual para no borrar solicitudes.
+
+`1797000000000-EnableFinanceRefundResults.ts`: amplía el CHECK del estado a Pendiente, Aprobado y Rechazado y agrega referencia/detalle de la operación financiera. El callback `POST /api/postventa/reembolsos/:id_reembolso/notificacion-finanzas` registra la decisión final de Finanzas, no confirma un desembolso. No modifica tablas de Finanzas; `down()` requiere conciliación manual.
+
+## Registro de devoluciones — HU-06
+
+`1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `detalle_pedido.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
+
+## Información para indicadores — HU-18
+
+`1796688000000-CreateKpiSource.ts`: `up(runner)` crea `postventa_datos_kpi` en el esquema configurado usando `../kpi-source.ts`. Expone clasificación, estados, hitos, resultado y tratamientos ya registrados, sin duplicar casos ni fabricar fechas antiguas. `down(runner)` elimina únicamente la vista y conserva los datos originales. Ver el diccionario en `../KPI_SOURCE.md`. No calcula los indicadores ni crea el dashboard de HU-19.

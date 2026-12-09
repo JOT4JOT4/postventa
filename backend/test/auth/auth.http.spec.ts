@@ -10,6 +10,10 @@ import { AuthService } from '../../src/auth/auth.service';
 import { RolesGuard } from '../../src/auth/roles.guard';
 import { CasesController } from '../../src/cases/cases.controller';
 import { CasesService } from '../../src/cases/cases.service';
+import { RefundsController } from '../../src/refunds/refunds.controller';
+import { RefundsService } from '../../src/refunds/refunds.service';
+import { ReturnsController } from '../../src/returns/returns.controller';
+import { ReturnsService } from '../../src/returns/returns.service';
 
 const SECRET = 'a-test-secret-that-is-at-least-thirty-two-bytes';
 
@@ -38,6 +42,16 @@ describe('autenticación y permisos de Postventa', () => {
     resolve: jest.fn(),
     getHistory: jest.fn(),
   };
+  const refunds = {
+    create: jest.fn(),
+    findForCase: jest.fn().mockResolvedValue([]),
+    findById: jest.fn(),
+    receiveFinanceNotification: jest.fn(),
+  };
+  const returns = {
+    create: jest.fn(),
+    findForCase: jest.fn().mockResolvedValue({ returns: [], products: [] }),
+  };
   const config = {
     getOrThrow: (key: string) => {
       if (key === 'SSO_JWT_SECRET') return SECRET;
@@ -48,13 +62,15 @@ describe('autenticación y permisos de Postventa', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [AuthController, CasesController],
+      controllers: [AuthController, CasesController, RefundsController, ReturnsController],
       providers: [
         AuthService,
         AuthGuard,
         RolesGuard,
         { provide: ConfigService, useValue: config },
         { provide: CasesService, useValue: cases },
+        { provide: RefundsService, useValue: refunds },
+        { provide: ReturnsService, useValue: returns },
         { provide: DataSource, useValue: {} },
       ],
     }).compile();
@@ -111,6 +127,30 @@ describe('autenticación y permisos de Postventa', () => {
       .send({ status: 'En revisión' })
       .expect(200);
     expect(cases.updateStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('permite a Operador consultar devoluciones y reembolsos, pero no registrarlos', async () => {
+    const cookie = await createSession('Operador');
+    await request(app.getHttpServer())
+      .get('/postventa/solicitudes/1/devoluciones')
+      .set('Cookie', cookie)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/postventa/solicitudes/1/reembolsos')
+      .set('Cookie', cookie)
+      .expect(200);
+    await request(app.getHttpServer())
+      .post('/postventa/solicitudes/1/devoluciones')
+      .set('Cookie', cookie)
+      .send({ purchaseItemId: 30, quantity: 1, returnDate: '2026-11-14', reason: 'Prueba' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/postventa/solicitudes/1/reembolsos')
+      .set('Cookie', cookie)
+      .send({ amount: '10.00' })
+      .expect(403);
+    expect(returns.create).not.toHaveBeenCalled();
+    expect(refunds.create).not.toHaveBeenCalled();
   });
 
   it.each([

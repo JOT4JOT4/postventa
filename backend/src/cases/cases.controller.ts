@@ -1,11 +1,9 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   UseGuards,
@@ -17,6 +15,7 @@ import { Roles } from '../auth/roles.decorator';
 import { ResolveCaseDto } from './resolve-case.dto';
 import { UpdateCaseStatusDto } from './update-case-status.dto';
 import { CasesService } from './cases.service';
+import { PositiveIdPipe } from '../positive-id.pipe';
 
 @UseGuards(AuthGuard, RolesGuard)
 @Controller('postventa/solicitudes')
@@ -31,9 +30,7 @@ export class CasesController {
 
   @Get(':id')
   @Roles(...ALL_USER_ROLES)
-  findOne(@Param('id', new ParseIntPipe({
-    exceptionFactory: () => new BadRequestException('El identificador del caso debe ser un entero.'),
-  })) id: number) {
+  findOne(@Param('id', PositiveIdPipe) id: number) {
     return this.cases.findById(id);
   }
 
@@ -41,9 +38,7 @@ export class CasesController {
   @HttpCode(200)
   @Roles(UserRole.Administrator, UserRole.Coordinator)
   updateStatus(
-    @Param('id', new ParseIntPipe({
-      exceptionFactory: () => new BadRequestException('El identificador del caso debe ser un entero.'),
-    })) id: number,
+    @Param('id', PositiveIdPipe) id: number,
     @Body() dto: UpdateCaseStatusDto,
   ) {
     return this.cases.updateStatus(id, dto);
@@ -52,9 +47,7 @@ export class CasesController {
   @Post(':id/resolucion')
   @Roles(UserRole.Administrator, UserRole.Coordinator)
   resolve(
-    @Param('id', new ParseIntPipe({
-      exceptionFactory: () => new BadRequestException('El identificador del caso debe ser un entero.'),
-    })) id: number,
+    @Param('id', PositiveIdPipe) id: number,
     @Body() dto: ResolveCaseDto,
   ) {
     return this.cases.resolve(id, dto);
@@ -62,9 +55,7 @@ export class CasesController {
 
   @Get(':id/historial')
   @Roles(...ALL_USER_ROLES)
-  getHistory(@Param('id', new ParseIntPipe({
-    exceptionFactory: () => new BadRequestException('El identificador del caso debe ser un entero.'),
-  })) id: number) {
+  getHistory(@Param('id', PositiveIdPipe) id: number) {
     return this.cases.getHistory(id);
   }
 }

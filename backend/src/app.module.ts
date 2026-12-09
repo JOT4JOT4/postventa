@@ -4,6 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { CasesModule } from './cases/cases.module';
 import { RequestsModule } from './requests/requests.module';
+import { databaseOptions } from './database/database-options';
+import { RefundsModule } from './refunds/refunds.module';
+import { ReturnsModule } from './returns/returns.module';
 
 @Module({
   imports: [
@@ -13,17 +16,13 @@ import { RequestsModule } from './requests/requests.module';
     AuthModule,
     RequestsModule,
     CasesModule,
+    RefundsModule,
+    ReturnsModule,
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.getOrThrow<string>('DATABASE_HOST'),
-        port: config.get<number>('DATABASE_PORT', 5432),
-        database: config.getOrThrow<string>('DATABASE_NAME'),
-        username: config.getOrThrow<string>('DATABASE_USER'),
-        password: config.getOrThrow<string>('DATABASE_PASSWORD'),
+        ...databaseOptions(name => config.get<string>(name)),
         autoLoadEntities: true,
-        synchronize: false,
       }),
     }),
   ],

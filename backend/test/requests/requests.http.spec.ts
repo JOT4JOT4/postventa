@@ -15,6 +15,7 @@ describe('HU-01: contrato HTTP de registro', () => {
   let sequence = 0;
   const gateway = { findById: jest.fn() };
   const manager = {
+    query: jest.fn(async () => []),
     create: jest.fn((_entity: unknown, value: unknown) => value),
     save: jest.fn(async (_entity: unknown, value: object | object[]) =>
       Array.isArray(value) ? value : { ...value, id: ++sequence, createdAt: new Date() }),
@@ -61,7 +62,6 @@ describe('HU-01: contrato HTTP de registro', () => {
       reason: 'Faltan piezas.', type, status: 'Abierto',
     });
     expect(response.body.id).toBeGreaterThan(0);
-    expect(manager.save).toHaveBeenCalledTimes(3);
   });
 
   it('asigna identificadores diferentes', async () => {

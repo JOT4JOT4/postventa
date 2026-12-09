@@ -1,7 +1,10 @@
 import { CaseStatus } from './CaseStatus';
 import { CaseHistory } from './CaseHistory';
-import { useCaseManagement } from './use-case-management';
+import { getCaseActionsPolicy } from './case-actions';
 import { CaseStatusValue, STATUS_TRANSITIONS } from './case-api';
+import { useCaseManagement } from './use-case-management';
+import { RefundSection } from '../refunds/RefundSection';
+import { ReturnSection } from '../returns/ReturnSection';
 import './case-management.css';
 
 interface CaseManagementProps {
@@ -11,6 +14,7 @@ interface CaseManagementProps {
 }
 
 export function CaseManagement({ caseId, canManage = false, onBack }: CaseManagementProps) {
+  const management = useCaseManagement(caseId);
   const {
     caseDetail,
     history,
@@ -29,15 +33,11 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
     saveStatusAndDetails,
     registerResolution,
     reload,
-  } = useCaseManagement(caseId);
+  } = management;
 
   if (loading) {
     return (
-      <main className="postventa-page">
-        <header className="module-header">
-          <strong>mini-ERP <span>/</span> Postventa</strong>
-          <span className="module-label">Gestión de reclamos</span>
-        </header>
+      <main id="main-content" tabIndex={-1} className="postventa-page">
         <div className="case-management-layout">
           <p className="loading-indicator">Cargando información del caso #{caseId}…</p>
         </div>
@@ -47,11 +47,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
 
   if (error && !caseDetail) {
     return (
-      <main className="postventa-page">
-        <header className="module-header">
-          <strong>mini-ERP <span>/</span> Postventa</strong>
-          <span className="module-label">Gestión de reclamos</span>
-        </header>
+      <main id="main-content" tabIndex={-1} className="postventa-page">
         <div className="case-management-layout">
           <div className="error-panel" role="alert">
             <h2>Error al cargar el caso</h2>
@@ -77,17 +73,12 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
   const currentStatus = caseDetail.status;
   const isTerminal = currentStatus === 'Rechazado' || currentStatus === 'Cerrado';
   const allowedNextStatuses = STATUS_TRANSITIONS[currentStatus] ?? [];
-  const statusOptions: CaseStatusValue[] = Array.from(
-    new Set([currentStatus, ...allowedNextStatuses]),
-  );
+  const statusOptions: CaseStatusValue[] = Array.from(new Set([currentStatus, ...allowedNextStatuses]));
   const hasResolution = Boolean(caseDetail.resolution);
+  const actions = getCaseActionsPolicy(caseDetail.status, caseDetail.type);
 
   return (
-    <main className="postventa-page">
-      <header className="module-header">
-        <strong>mini-ERP <span>/</span> Postventa</strong>
-        <span className="module-label">Gestión de reclamos</span>
-      </header>
+    <main id="main-content" tabIndex={-1} className="postventa-page">
 
       <div className="case-management-layout">
         <div className="case-top-bar">
@@ -228,9 +219,12 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                   </div>
 
                   <div className="field-group">
-                    <label htmlFor="case-status-note">Nota del cambio (opcional)</label>
+                    <label htmlFor="case-status-note">
+                      {selectedStatus === 'Rechazado' ? 'Motivo del rechazo' : 'Nota del cambio (opcional)'}
+                    </label>
                     <textarea
                       id="case-status-note"
+                      required={selectedStatus === 'Rechazado'}
                       rows={2}
                       maxLength={2000}
                       disabled={busy}
@@ -315,6 +309,33 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                 </p>
               )}
             </section>
+            {actions.pendingNotice && (
+              <section className="case-card case-actions-locked" aria-label="Acciones posteriores al aprobar">
+                <h2 className="card-title"><span>05</span> Acciones posteriores</h2>
+                <p className="resolution-locked-note">{actions.pendingNotice}</p>
+              </section>
+            )}
+            {actions.showReturn && (
+              <ReturnSection
+                key={`return-${caseDetail.id}`}
+                caseId={caseDetail.id}
+                status={caseDetail.status}
+                canManage={canManage}
+                stepNumber={actions.returnStepNumber}
+                requirement={actions.returnRequirement === 'required' ? 'required' : 'optional'}
+              />
+            )}
+            {actions.showRefund && (
+              <RefundSection
+                key={caseDetail.id}
+                caseId={caseDetail.id}
+                status={caseDetail.status}
+                canManage={canManage}
+                stepNumber={actions.refundStepNumber}
+                requirement={actions.refundRequirement === 'required' ? 'required' : 'optional'}
+              />
+            )}
+
           </div>
 
           {/* Lateral History */}

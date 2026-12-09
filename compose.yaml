@@ -14,7 +14,9 @@ services:
       timeout: 3s
       retries: 10
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      target: app
     environment:
       DATABASE_HOST: database
       DATABASE_PORT: 5432
@@ -24,16 +26,22 @@ services:
       SSO_JWT_SECRET: ${SSO_JWT_SECRET:?Define SSO_JWT_SECRET en el archivo .env}
       SSO_JWT_ISSUER: ${SSO_JWT_ISSUER:-}
       SSO_JWT_AUDIENCE: ${SSO_JWT_AUDIENCE:-}
+      DATABASE_SSL: "false"
       FRONTEND_ORIGIN: http://localhost:${POSTVENTA_WEB_PORT:-5173}
       PORT: 3000
-    command: ["sh", "-c", "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node dist/main.js"]
+      POSTVENTA_DEMO_DATA: "true"
+    volumes:
+      - ./shared-schema.sql:/shared-schema.sql:ro
+    command: ["sh", "-c", "node dist/database/demo-runner.js prepare && node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node dist/database/demo-runner.js seed && node dist/main.js"]
     ports:
       - "127.0.0.1:${POSTVENTA_API_PORT:-3001}:3000"
     depends_on:
       database:
         condition: service_healthy
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: app
     environment:
       VITE_API_BASE_URL: http://localhost:${POSTVENTA_API_PORT:-3001}
     ports:

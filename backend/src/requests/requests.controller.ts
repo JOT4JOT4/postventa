@@ -1,10 +1,8 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -14,6 +12,7 @@ import { ALL_USER_ROLES } from '../auth/auth.types';
 import { Roles } from '../auth/roles.decorator';
 import { CreateRequestDto } from './create-request.dto';
 import { RequestsService } from './requests.service';
+import { PositiveIdPipe } from '../positive-id.pipe';
 
 @UseGuards(AuthGuard, RolesGuard)
 @Controller('postventa')
@@ -22,12 +21,7 @@ export class RequestsController {
 
   @Get('compras/:id')
   @Roles(...ALL_USER_ROLES)
-  purchaseContext(@Param('id', new ParseIntPipe({
-    exceptionFactory: () => new BadRequestException('El identificador de compra debe ser un entero.'),
-  })) id: number) {
-    if (id < 1 || id > 2147483647) {
-      throw new BadRequestException('El identificador de compra no es válido.');
-    }
+  purchaseContext(@Param('id', PositiveIdPipe) id: number) {
     return this.requests.purchaseContext(id);
   }
 
