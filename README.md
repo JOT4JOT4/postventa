@@ -117,7 +117,7 @@ npm run test:docker:down
 
 En el detalle de un caso, abrir Consultar reembolso. Si está Aprobado y no tiene solicitud, ingresar un monto positivo sin separador de miles y registrar. Se guardan el importe, el vínculo con el caso y el estado Pendiente; compra y cliente se obtienen del caso. Se permite una solicitud por caso, conforme al modelo ER.
 
-Los casos ficticios 100013 y 100017 están aprobados y permiten probar un registro nuevo. Los casos 200001–200010 permiten consultar ejemplos ya registrados. No se ejecuta un pago ni se altera el estado del caso.
+Los casos ficticios 100013 y 100017 están aprobados y permiten probar un registro nuevo. Los casos 200001–200010 permiten consultar ejemplos ya registrados. Finanzas puede informar su decisión final mediante `POST /api/postventa/reembolsos/:id_reembolso/notificacion-finanzas`, autenticado con `FINANCE_CALLBACK_TOKEN`, usando `aprobado` o `rechazado`; el callback no confirma un desembolso ni altera el estado del caso.
 
 API: GET/POST `/postventa/solicitudes/:id/reembolsos`, POST con `{"amount":"1500.25"}`. Las respuestas contienen ID de solicitud, caso, compra, cliente, monto decimal como texto, estado y fecha. No se admiten referencias ni estado impuestos por el navegador.
 
@@ -126,7 +126,7 @@ API: GET/POST `/postventa/solicitudes/:id/reembolsos`, POST con `{"amount":"1500
 - `frontend/src/refunds/`: sección, estado de formulario, cliente HTTP y estilos.
 - `backend/database/demo/refunds.sql`: diez solicitudes ficticias y sus antecedentes.
 
-La nueva migración crea únicamente la tabla local de solicitudes. Las integraciones con Finanzas, autenticación, otras historias y el esquema compartido no se amplían como parte de HU-10.
+Las migraciones de reembolsos crean y extienden únicamente tablas locales. No se llama desde Postventa a una API de Finanzas; su respuesta llega al callback autenticado descrito arriba.
 
 
 ## Registro de devolución — HU-06

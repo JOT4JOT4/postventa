@@ -2,8 +2,8 @@
 
 La carpeta verifica exclusivamente el registro y consulta de reembolsos de Postventa con datos ficticios.
 
-- `refunds.http.spec.ts`: usa `RefundsController`, el pipe y DTO reales con un doble de servicio. Comprueba monto decimal positivo y precisión, campos obligatorios, rechazo de referencias/estado manipulados, IDs, consulta vacía y respuestas 404/409.
-- `refunds.database.spec.ts`: usa `RefundsService` y PostgreSQL real aislado. Verifica aprobación, referencias derivadas, monto exacto, fecha/estado, consulta tras cierre, FK, unicidad, creación simultánea, cierre concurrente, rollback y conservación de migraciones.
+- `refunds.http.spec.ts`: usa `RefundsController`, el pipe y DTO reales con un doble de servicio. Comprueba registro, consulta y callback de Finanzas autenticado, validación de resultado, IDs y respuestas 400/401/404/409.
+- `refunds.database.spec.ts`: usa `RefundsService` y PostgreSQL real aislado. Verifica aprobación, referencias derivadas, monto exacto, estados finales informados por Finanzas, reintentos idempotentes, fecha, consulta tras cierre, FK, unicidad, concurrencia, rollback y migraciones.
 - `refunds.integration.spec.ts`: crea un caso mediante el servicio de registro, lo evalúa y consume GET/POST de reembolsos por HTTP con persistencia real. Comprueba aprobación previa, referencias y ausencia de cambios en estado/historial del caso por registrar el reembolso.
 - `refunds-errors.spec.ts`: comprueba que errores privados de conexión/transacción devuelvan 503 y no se presenten como éxito o lista vacía.
 

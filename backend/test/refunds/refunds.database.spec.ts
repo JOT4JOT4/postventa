@@ -64,6 +64,29 @@ databaseSuite('HU-10: persistencia, referencias y concurrencia de reembolsos', (
     expect(await service.findForCase(caseId)).toEqual([expect.objectContaining({ amount: '50.00' })]);
   });
 
+  it.each([
+    ['aprobado', 'Aprobado'],
+    ['rechazado', 'Rechazado'],
+  ] as const)('guarda la decisión de Finanzas y admite reintentos idénticos: %s', async (financeStatus, status) => {
+    const caseId = await caseWithStatus();
+    const refund = await service.create(caseId, { amount: '50' });
+    const notification = {
+      estado: financeStatus, id_operacion_finanzas: 'FIN-12345', detalle: 'Resultado confirmado',
+    };
+
+    const result = await service.receiveFinanceNotification(refund.id, notification);
+    expect(result).toEqual({
+      id_reembolso: refund.id, estado: status, id_operacion_finanzas: 'FIN-12345',
+    });
+    expect(await db.getRepository(RefundEntity).findOneByOrFail({ id: refund.id })).toMatchObject({
+      status, financeOperationId: 'FIN-12345', financeDetail: 'Resultado confirmado',
+    });
+    await expect(service.receiveFinanceNotification(refund.id, notification)).resolves.toEqual(result);
+    await expect(service.receiveFinanceNotification(refund.id, {
+      ...notification, estado: financeStatus === 'aprobado' ? 'rechazado' : 'aprobado',
+    })).rejects.toMatchObject({ status: 409 });
+  });
+
   it('revalida la aprobación si un cierre concurrente obtiene primero el bloqueo', async () => {
     const caseId = await caseWithStatus();
     const closer = db.createQueryRunner();
