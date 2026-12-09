@@ -20,6 +20,12 @@ export class RefundEntity {
   @Column({ name: 'estado', type: 'varchar', length: 20, default: 'Pendiente' })
   status!: string;
 
+  @Column({ name: 'id_operacion_finanzas', type: 'varchar', length: 100, nullable: true })
+  financeOperationId!: string | null;
+
+  @Column({ name: 'detalle_finanzas', type: 'varchar', length: 2000, nullable: true })
+  financeDetail!: string | null;
+
   @CreateDateColumn({ name: 'fecha_solicitud', type: 'timestamptz' })
   requestedAt!: Date;
 }

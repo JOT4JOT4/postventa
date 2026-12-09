@@ -48,6 +48,14 @@ databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
       amount: '1234.56', status: 'Pendiente' });
     const stored = await request(app.getHttpServer()).get(path).expect(200);
     expect(stored.body).toEqual([created.body]);
+    const detail = await request(app.getHttpServer())
+      .get(`/api/postventa/reembolsos/${created.body.id}`).expect(200);
+    expect(detail.body).toMatchObject({
+      id: created.body.id, id_venta: 10, id_pedido: 100, monto: '1234.56',
+      estado: 'Pendiente', motivo: 'Solicitud ficticia de reembolso.',
+    });
+    expect(detail.body.fecha_solicitud).toBeTruthy();
+    await request(app.getHttpServer()).get('/api/postventa/reembolsos/2147483647').expect(404);
     await request(app.getHttpServer()).post(path).send({ amount: '50' }).expect(409);
     expect((await cases.findById(caseId)).status).toBe('Aprobado');
     expect(await cases.getHistory(caseId)).toHaveLength(3);

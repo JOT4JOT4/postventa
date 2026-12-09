@@ -23,6 +23,8 @@ Fuera de Docker: instalar con `npm ci`, completar `.env`, preparar una base loca
 
 Servidor y migraciones comparten `src/database/database-options.ts`. Requiere `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` y `DATABASE_PASSWORD`; puerto 5432 por defecto. `DATABASE_SSL=false` en Docker local; si se activa SSL, se verifica el certificado. Los errores de configuración no muestran valores privados.
 
+El callback de Finanzas requiere `FINANCE_CALLBACK_TOKEN`. Reemplaza el valor de ejemplo por un secreto aleatorio largo en `.env` y configúralo también del lado de Finanzas; no compartas ni versionas el valor real.
+
 El modelo local usa `reclamo` y tablas `postventa_*`; las entidades no fijan un esquema remoto. Las migraciones de esta versión no adaptan los esquemas compartidos de otros equipos. No se ha acreditado conexión a la base real del curso.
 
 ## Verificación

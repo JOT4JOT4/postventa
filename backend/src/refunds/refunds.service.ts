@@ -11,7 +11,7 @@ import { CaseStatus } from '../cases/case.types';
 import { ReturnEntity } from '../returns/return.entity';
 import { CreateRefundDto } from './create-refund.dto';
 import { RefundEntity } from './refund.entity';
-import { readRefunds } from './refund-reader';
+import { readRefundById, readRefunds } from './refund-reader';
 
 @Injectable()
 export class RefundsService {
@@ -32,6 +32,40 @@ export class RefundsService {
       }
       return readRefunds(this.db.manager, caseId);
     });
+  }
+
+  findById(refundId: number) {
+    return this.operation(async () => {
+      const refund = await readRefundById(this.db.manager, refundId);
+      if (!refund) throw new NotFoundException('El reembolso indicado no existe.');
+      return refund;
+    });
+  }
+
+  receiveFinanceNotification(refundId: number, input: { estado: 'aprobado' | 'rechazado';
+    id_operacion_finanzas: string; detalle?: string }) {
+    return this.operation(() => this.db.transaction(async manager => {
+      const refund = await manager.findOne(RefundEntity, {
+        where: { id: refundId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!refund) throw new NotFoundException('El reembolso indicado no existe.');
+
+      const status = input.estado === 'aprobado' ? 'Aprobado' : 'Rechazado';
+      if (refund.status !== 'Pendiente') {
+        if (refund.status === status && refund.financeOperationId === input.id_operacion_finanzas
+          && refund.financeDetail === (input.detalle ?? null)) {
+          return { id_reembolso: refund.id, estado: refund.status, id_operacion_finanzas: refund.financeOperationId };
+        }
+        throw new ConflictException('El reembolso ya tiene un resultado financiero distinto.');
+      }
+
+      refund.status = status;
+      refund.financeOperationId = input.id_operacion_finanzas;
+      refund.financeDetail = input.detalle ?? null;
+      await manager.save(RefundEntity, refund);
+      return { id_reembolso: refund.id, estado: refund.status, id_operacion_finanzas: refund.financeOperationId };
+    }));
   }
 
   create(caseId: number, input: CreateRefundDto) {
