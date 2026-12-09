@@ -4,11 +4,12 @@ import './refund.css';
 interface Props {
   caseId: number;
   status: string;
+  canManage?: boolean;
   stepNumber?: string;
   requirement?: 'required' | 'optional';
 }
 
-export function RefundSection({ caseId, status, stepNumber = '06', requirement }: Props) {
+export function RefundSection({ caseId, status, canManage = true, stepNumber = '06', requirement }: Props) {
   const form = useRefund(caseId);
   const approved = status === 'Aprobado';
   return (
@@ -41,7 +42,7 @@ export function RefundSection({ caseId, status, stepNumber = '06', requirement }
             </time></dd></div>
           </dl>
         </div>
-      ) : form.loaded && approved ? (
+      ) : form.loaded && approved && canManage ? (
         <form className="refund-form" onSubmit={event => { event.preventDefault(); void form.submit(); }}>
           <div className="field-group">
             <label htmlFor="refund-amount">Monto a reembolsar</label>
@@ -53,7 +54,13 @@ export function RefundSection({ caseId, status, stepNumber = '06', requirement }
           <div className="card-actions"><button type="submit" className="primary-button"
             disabled={form.busy || !form.amount.trim()}>Registrar solicitud de reembolso</button></div>
         </form>
-      ) : form.loaded ? <p className="refund-notice">No hay reembolso registrado. Solo puede solicitarse cuando el caso esté aprobado.</p> : null}
+      ) : form.loaded ? (
+        <p className="refund-notice">
+          {approved && !canManage
+            ? 'Tu rol permite consultar el caso, pero no registrar una solicitud de reembolso.'
+            : 'No hay reembolso registrado. Solo puede solicitarse cuando el caso esté aprobado.'}
+        </p>
+      ) : null}
     </section>
   );
 }

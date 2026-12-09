@@ -2,8 +2,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { AuthGuard } from '../../src/auth/auth.guard';
 import { CasesController } from '../../src/cases/cases.controller';
 import { CasesService } from '../../src/cases/cases.service';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { RequestsController } from '../../src/requests/requests.controller';
 import { RequestsService } from '../../src/requests/requests.service';
 import { DatabasePurchaseGateway } from '../../src/requests/database-purchase.gateway';
@@ -14,6 +16,7 @@ import { RefundsController } from '../../src/refunds/refunds.controller';
 import { RefundsService } from '../../src/refunds/refunds.service';
 import { databaseSuite, closeTestDatabase } from '../requests/database-fixture';
 import { kpiView, prepareKpiDatabase, readKpiCase, registerKpiCase } from './kpi-fixture';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuente KPI', () => {
   let db: DataSource;
@@ -24,9 +27,13 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
       controllers: [RequestsController, CasesController, ReturnsController, RefundsController],
       providers: [RequestsService, CasesService, ReturnsService, RefundsService,
         { provide: DataSource, useValue: db },
-        { provide: PurchaseGateway, useValue: new DatabasePurchaseGateway(db) }],
+        { provide: PurchaseGateway, useValue: new DatabasePurchaseGateway(db) },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
   });

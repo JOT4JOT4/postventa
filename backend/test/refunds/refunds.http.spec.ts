@@ -1,8 +1,11 @@
 import { ConflictException, INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { RefundsController } from '../../src/refunds/refunds.controller';
 import { RefundsService } from '../../src/refunds/refunds.service';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 describe('HU-10: contrato HTTP de solicitudes de reembolso', () => {
   let app: INestApplication;
@@ -15,9 +18,16 @@ describe('HU-10: contrato HTTP de solicitudes de reembolso', () => {
   const originalFinanceToken = process.env.FINANCE_CALLBACK_TOKEN;
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [RefundsController], providers: [{ provide: RefundsService, useValue: service }],
+      controllers: [RefundsController],
+      providers: [
+        { provide: RefundsService, useValue: service },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
+      ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });

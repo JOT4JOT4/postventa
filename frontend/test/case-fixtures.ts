@@ -28,4 +28,3 @@ export const response = (body: unknown, ok = true) => ({
   ok,
   json: async () => body,
 });
-

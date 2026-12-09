@@ -6,7 +6,8 @@ El registro local consulta `venta → pedido → cliente` y `detalle_pedido → 
 
 ## Inicio local con Docker
 
-1. Copiar `.env.example` a `.env` en la raíz y definir una contraseña local en `POSTGRES_PASSWORD`.
+1. Copiar `.env.example` a `.env` en la raíz y definir `POSTGRES_PASSWORD` y
+   `SSO_JWT_SECRET` (secreto aleatorio de al menos 32 bytes compartido con el login).
 2. Ejecutar `docker compose up --build -d`.
 3. Abrir `http://localhost:5173`. La API está en `http://localhost:3001`.
 4. Consultar una venta de demostración entre **10 y 19**, seleccionar productos, tipo y motivo, y registrar.
@@ -17,6 +18,29 @@ Docker prepara maestros mínimos ficticios, aplica las migraciones y carga casos
 La secuencia también se ejecuta con el volumen existente. **No es necesario ejecutar `docker compose down -v`.** La carga conserva filas existentes y no duplica casos. Para detener los servicios conservando los datos, usar `docker compose down`.
 
 `POSTVENTA_API_PORT` y `POSTVENTA_WEB_PORT` permiten cambiar puertos desde `.env`. Se publican solo en la interfaz local; PostgreSQL no expone puerto al equipo. Docker utiliza una base llamada `postventa` y el modelo local de las migraciones. Las entidades no fijan el esquema `postventa` del ERP. No acredita conexión con Neon.
+
+## Acceso desde el login unificado
+
+Postventa no crea credenciales locales. El módulo de login debe emitir un JWT
+firmado con HS256 y abrir Postventa con `?sso_token=<JWT>`. El token debe incluir
+`sub` (identificador de usuario), `role` (`Administrador`, `Coordinador` u
+`Operador`) y `exp`; `name` o `preferred_username` son opcionales. Puede incluir
+`iss` y `aud`, que se validan cuando `SSO_JWT_ISSUER` y `SSO_JWT_AUDIENCE` están
+configurados. El login debe emitir tokens de corta duración.
+
+Postventa valida la firma y los claims en el backend, intercambia el token por
+una cookie de sesión `HttpOnly` y elimina el token de la URL. El login y Postventa
+deben compartir el secreto HMAC (`SSO_JWT_SECRET`, mínimo 32 bytes), configurado
+por separado en cada módulo y nunca expuesto al frontend. En Docker se define en
+el `.env` raíz. Para despliegues entre sitios distintos, servir por HTTPS y establecer
+`NODE_ENV=production` para usar la cookie segura `SameSite=None`.
+
+Los tres roles pueden consultar compras/casos y registrar solicitudes.
+`Coordinador` y `Administrador` también pueden modificar estados, descripciones,
+resoluciones y registrar devoluciones o reembolsos; `Operador` tiene acceso de
+solo lectura a la gestión de casos. Estas reglas se aplican en el backend además
+de ocultar los controles no permitidos en la interfaz. No hay administración de
+usuarios ni contraseñas en Postventa.
 
 ## Datos iniciales locales
 
