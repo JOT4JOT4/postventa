@@ -46,6 +46,9 @@ export interface CaseHistoryEntry {
   newStatus: string;
   note: string | null;
   changedAt: string;
+  /** HU-15: usuario que hizo el cambio; null o ausente en registros anteriores. */
+  userId?: string | null;
+  userName?: string | null;
 }
 
 export interface UpdateStatusInput {

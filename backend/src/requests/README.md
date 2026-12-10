@@ -54,4 +54,6 @@ inventario pertenecen a otras historias y no se implementan aquí. La disponibil
 de una venta no implica aplicar reglas de garantía, despacho u otras políticas
 que no están especificadas en HU-01.
 
+Para HU-15, `RequestsController.create` entrega `request.user` (sesión validada por `AuthGuard`) a `RequestsService.create(input, user?)`, que guarda `usuario_id` y `usuario_nombre` en el evento inicial del historial. El usuario nunca se acepta en el cuerpo.
+
 Para HU-18, `RequestsService.create` guarda el evento inicial con la fecha exacta de `postventa_registro`, mediante INSERT SELECT en la misma transacción. Esto evita usar un reloj diferente o truncar precisión al convertir el instante en JavaScript. El contrato HTTP de registro se conserva.

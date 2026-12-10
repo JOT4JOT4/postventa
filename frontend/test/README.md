@@ -16,6 +16,8 @@
   combinados en una sola consulta, mensaje de sin resultados distinto de lista vacía,
   Ver todos los casos, Limpiar filtros, validación del ID sin llamar al servidor,
   error 400 del servidor y reglas de `normalizeCaseFilters`.
+- `case-history-user.test.tsx` (HU-15): cada evento del historial muestra fecha y
+  "Registrado por: {nombre}"; los registros sin usuario muestran "Usuario no registrado".
 - `app-navigation.test.tsx` (HU-12): el formulario como inicio, enlaces de la `<nav>`,
   listado → detalle → volver, acceso directo a `#/casos/:id`, redirección desde
   `?caseId=` y "Página no encontrada" para rutas o IDs inválidos.

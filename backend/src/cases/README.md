@@ -6,7 +6,7 @@
 |---|---|
 | `case.types.ts` | `CaseStatus`: enum de 5 estados. `STATUS_TRANSITIONS`: mapa de transiciones permitidas. `TERMINAL_STATUSES`: `Rechazado` y `Cerrado`. |
 | `case-resolution.entity.ts` | Entidad TypeORM para `postventa_resolucion` (1:1 con `reclamo`). |
-| `case-history.entity.ts` | Entidad TypeORM para `postventa_historial`; registra cada cambio de estado. |
+| `case-history.entity.ts` | Entidad TypeORM para `postventa_historial`; registra cada cambio de estado con fecha y, desde HU-15, `userId`/`userName` (`usuario_id`/`usuario_nombre`, opcionales). |
 | `update-case-status.dto.ts` | DTO para `PATCH /:id/estado`: `status` (requerido), `description`, `reason` y `note` (opcionales, recortados; `note` obligatorio si se rechaza). |
 | `resolve-case.dto.ts` | DTO para `POST /:id/resolucion`: `resolution` (1–4000 chars). |
 | `cases.service.ts` | `findAll(filters)` (HU-12/HU-13), `findById`, `updateStatus`, `resolve`, `getHistory`. Opera sobre la tabla `reclamo` reutilizando `RequestEntity` sin duplicar la entidad. |
@@ -52,6 +52,22 @@ un valor vacío, un ID inválido o un tipo/estado fuera del dominio, sin consult
 un pipe propio en lugar de un DTO para que el `ValidationPipe` global no responda en inglés.
 Los permisos no cambian: los tres roles pueden consultar el listado, con o sin filtros.
 
+## Historial con usuario — HU-15
+
+Cada evento del historial guarda fecha (`fecha_cambio`, reloj de PostgreSQL) y el usuario
+autenticado que lo produjo (`usuario_id` = claim `sub`, `usuario_nombre` = nombre de la sesión).
+
+- Registro inicial: `RequestsController.create` pasa `request.user` a `RequestsService.create`.
+- Cambio de estado: `CasesController.updateStatus` pasa `request.user` a `CasesService.updateStatus`
+  y a `CaseWriter.updateStatus`, que lo inserta en la misma transacción del cambio.
+- El usuario nunca se lee del cuerpo: los DTO no lo declaran y el `ValidationPipe` global
+  (`forbidNonWhitelisted`) responde 400 si se envía `userId`, `userName` u otro campo ajeno.
+- `GET /postventa/solicitudes/:id/historial` agrega `userId` y `userName` a cada evento; son
+  `null` en registros anteriores a HU-15, que la interfaz muestra como "Usuario no registrado".
+- El parámetro `user` es opcional en los servicios para mantener los usos internos y pruebas
+  que invocan el servicio sin HTTP; en ese caso el evento queda sin usuario. Los controladores
+  siempre lo entregan desde la sesión.
+
 ## Migración relacionada
 
 `../database/migrations/1793000000000-AddCaseManagement.ts` agrega `descripcion` a `reclamo`, la restricción `CHECK` de estados, las tablas `postventa_resolucion` y `postventa_historial`, y el evento inicial del historial para cada reclamo existente.
@@ -61,7 +77,7 @@ Los permisos no cambian: los tres roles pueden consultar el listado, con o sin f
 - `cases.service.ts`: fachada inyectable que recibe `DataSource`; mantiene los métodos del controlador y delega lectura y escritura.
 - `case-reader.ts`: `CaseReader.findAll(filters)` devuelve resúmenes, filtrados si se indican criterios; `findById(id)` devuelve detalle; `getHistory(id)` devuelve eventos cronológicos. Recibe `DataSource`, devuelve promesas y convierte fallos del motor en 503.
 - `case-detail.ts`: `loadCaseDetail(manager, id)` reúne caso, tipo, productos y resolución. Recibe el administrador de la consulta o transacción; devuelve el detalle o lanza 404.
-- `case-writer.ts`: `CaseWriter.updateStatus(id, dto)` bloquea el caso con `FOR UPDATE`, valida el cambio y guarda estado e historial atómicamente; devuelve el detalle. `resolve(id, dto)` aplica el mismo bloqueo, conserva una única resolución y devuelve su fecha y texto; un duplicado recibe 409.
+- `case-writer.ts`: `CaseWriter.updateStatus(id, dto, user?)` bloquea el caso con `FOR UPDATE`, valida el cambio y guarda estado e historial atómicamente; devuelve el detalle. `resolve(id, dto)` aplica el mismo bloqueo, conserva una única resolución y devuelve su fecha y texto; un duplicado recibe 409.
 - `case-rules.ts`: `validateCaseUpdate(current, next, note)` valida terminalidad, transición y motivo obligatorio de rechazo; no devuelve datos, lanza 400 si incumple una regla.
 
 La evaluación utiliza el cambio a `Aprobado` o `Rechazado` y el historial para persistir el resultado. En un rechazo, la nota contiene el motivo obligatorio. Los casos rechazados no pueden reabrirse ni aprobarse. Estos endpoints no ejecutan movimientos de inventario ni pagos.
