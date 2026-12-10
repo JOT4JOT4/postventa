@@ -46,6 +46,6 @@ La descripción histórica anterior no acredita integración con los esquemas ac
 
 El fixture compartido incluye `detalle_pedido.cantidad=3` para comprobar devoluciones sin modificar el contrato de consulta de compras. `database-fixture.ts` carga también `ReturnEntity` y la migración HU-06 en el esquema exclusivo de cada suite.
 
-`database-fixture.ts` incluye la migración HU-18 de la fuente `postventa_datos_kpi`, dentro del esquema exclusivo de cada suite. No modifica el esquema público ni bases remotas.
+`database-fixture.ts` incluye la migración HU-18 de la fuente `postventa_datos_kpi` y la migración HU-15 de usuario en el historial, dentro del esquema exclusivo de cada suite. No modifica el esquema público ni bases remotas.
 
 El doble de `requests.http.spec.ts` admite ahora la consulta que inserta el historial con su fecha canónica. La suite verifica el contrato HTTP; la persistencia y la coincidencia exacta de fechas se comprueban contra PostgreSQL en `test/metrics/kpi-flow.integration.spec.ts`.

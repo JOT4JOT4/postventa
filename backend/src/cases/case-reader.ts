@@ -49,6 +49,7 @@ export class CaseReader {
       return rows.map(row => ({
         previousStatus: row.previousStatus, newStatus: row.newStatus,
         note: row.note, changedAt: row.changedAt,
+        userId: row.userId ?? null, userName: row.userName ?? null,
       }));
     } catch (error) {
       if (error instanceof HttpException) throw error;

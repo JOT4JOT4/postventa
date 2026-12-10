@@ -43,6 +43,11 @@ export function CaseHistory({ history }: CaseHistoryProps) {
                   <time className="history-date" dateTime={entry.changedAt}>
                     {formatDate(entry.changedAt)}
                   </time>
+                  {entry.userName ? (
+                    <p className="history-user">Registrado por: {entry.userName}</p>
+                  ) : (
+                    <p className="history-user missing">Usuario no registrado</p>
+                  )}
                   {entry.note && <p className="history-note">{entry.note}</p>}
                 </div>
               </li>

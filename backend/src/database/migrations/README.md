@@ -62,6 +62,10 @@ IDs de casos antiguos con los de las tablas compartidas.
 
 `1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `detalle_pedido.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
 
+## Historial con usuario — HU-15
+
+`1797100000000-AddHistoryUser.ts`: `up(runner)` agrega a `postventa_historial` las columnas `usuario_id` y `usuario_nombre`, ambas `varchar(255) NULL`, sin modificar migraciones anteriores ni filas existentes (quedan sin usuario). `down(runner)` elimina solo esas dos columnas. **Solo modelo local:** la base compartida (Neon) usa otros nombres (`postventa.historial`) y no debe migrarse con este archivo; su equivalente debe acordarse con el equipo antes de aplicarlo allí. La vista `postventa_datos_kpi` fija sus columnas al crearse y no depende de las nuevas; si se recreara después de esta migración, revertirla exigiría recrear antes la vista.
+
 ## Información para indicadores — HU-18
 
 `1796688000000-CreateKpiSource.ts`: `up(runner)` crea `postventa_datos_kpi` en el esquema configurado usando `../kpi-source.ts`. Expone clasificación, estados, hitos, resultado y tratamientos ya registrados, sin duplicar casos ni fabricar fechas antiguas. `down(runner)` elimina únicamente la vista y conserva los datos originales. Ver el diccionario en `../KPI_SOURCE.md`. No calcula los indicadores ni crea el dashboard de HU-19.

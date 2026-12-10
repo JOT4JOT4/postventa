@@ -11,6 +11,8 @@
     sin registro, cambios en la BD reflejados, coincidencia con el detalle y 404.
   - `case-search.*.spec.ts` (HU-13): búsqueda por identificador y filtros por tipo y
     estado, combinados, con validación 400 en español; HTTP con dobles y PostgreSQL.
+  - `case-history-user.*.spec.ts` (HU-15): fecha y usuario de sesión en cada evento
+    del historial, rechazo del usuario en el cuerpo, registros antiguos sin usuario y migración.
 
 Ejecutar `npm run test:hu01` y `npm test -- test/cases` desde backend. Las pruebas HTTP aisladas usan dobles;
 las suites de integración usan el adaptador real y tablas ficticias de prueba

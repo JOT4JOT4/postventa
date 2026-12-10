@@ -73,6 +73,19 @@
   color: var(--text-muted);
 }
 
+.history-user {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.history-user.missing {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 .history-note {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;

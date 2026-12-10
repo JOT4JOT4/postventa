@@ -2,6 +2,7 @@ import {
   BadRequestException, ConflictException, HttpException, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { AuthenticatedUser } from '../auth/auth.types';
 import { RequestEntity } from '../requests/request.entity';
 import { CaseHistoryEntity } from './case-history.entity';
 import { CaseResolutionEntity } from './case-resolution.entity';
@@ -22,7 +23,8 @@ export class CaseWriter {
     return row;
   }
 
-  async updateStatus(id: number, dto: UpdateCaseStatusDto) {
+  /** HU-15: `user` viene de la sesión (request.user), nunca del cuerpo de la petición. */
+  async updateStatus(id: number, dto: UpdateCaseStatusDto, user?: AuthenticatedUser) {
     try {
       return await this.db.transaction(async manager => {
         const row = await this.lockCase(manager, id);
@@ -36,6 +38,7 @@ export class CaseWriter {
           await manager.createQueryBuilder().insert().into(CaseHistoryEntity).values({
             caseId: id, previousStatus: previous, newStatus: dto.status,
             note: dto.note?.trim() ?? null, changedAt: () => 'clock_timestamp()',
+            userId: user?.id ?? null, userName: user?.name ?? null,
           }).execute();
         }
         return loadCaseDetail(manager, id);
