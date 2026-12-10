@@ -1,3 +1,10 @@
+import { AuthModule } from '../../src/auth/auth.module';
+import { AuthService } from '../../src/auth/auth.service';
+
+import {
+  authenticatedTestProviders,
+  installAuthenticatedTestSession,
+} from '../auth/authenticated-test-session';
 
 import {
   ConflictException,
@@ -45,11 +52,14 @@ describe('HU-08: contrato HTTP de cambios', () => {
     status: 'Pendiente de despacho',
   };
 
+
   beforeAll(async () => {
 
     const module = await Test.createTestingModule({
-      imports: [ExchangesModule],
+      imports: [AuthModule, ExchangesModule],
     })
+      .overrideProvider(AuthService)
+      .useValue(authenticatedTestProviders[0].useValue)
       .overrideProvider(InventoryStockGateway)
       .useValue({
         findAvailability: jest.fn(),
@@ -60,8 +70,11 @@ describe('HU-08: contrato HTTP de cambios', () => {
 
     app = module.createNestApplication();
 
+    installAuthenticatedTestSession(app);
+
     await app.init();
   });
+
 
   beforeEach(() => {
 

@@ -3,6 +3,14 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 
+import { AuthModule } from '../../src/auth/auth.module';
+import { AuthService } from '../../src/auth/auth.service';
+
+import {
+  authenticatedTestProviders,
+  installAuthenticatedTestSession,
+} from '../auth/authenticated-test-session';
+
 import { ExchangesModule } from '../../src/exchanges/exchanges.module';
 import {
   ExchangeRegistrationService,
@@ -37,8 +45,10 @@ describe('HU-09: contrato HTTP de disponibilidad', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [ExchangesModule],
+      imports: [AuthModule, ExchangesModule],
     })
+      .overrideProvider(AuthService)
+      .useValue(authenticatedTestProviders[0].useValue)
       .overrideProvider(InventoryStockGateway)
       .useValue(gateway)
       .overrideProvider(ExchangeRegistrationService)
@@ -48,9 +58,11 @@ describe('HU-09: contrato HTTP de disponibilidad', () => {
       })
       .compile();
 
-    app = module.createNestApplication();
+app = module.createNestApplication();
 
-    await app.init();
+installAuthenticatedTestSession(app);
+
+await app.init();
   });
 
   beforeEach(() => {

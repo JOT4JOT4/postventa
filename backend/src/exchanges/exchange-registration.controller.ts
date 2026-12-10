@@ -5,8 +5,18 @@ import {
   Get,
   Param,
   Post,
+  UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
+
+import {
+  ALL_USER_ROLES,
+  UserRole,
+} from '../auth/auth.types';
+
+import { AuthGuard } from '../auth/auth.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 
 import { PositiveIdPipe } from '../positive-id.pipe';
 
@@ -26,6 +36,8 @@ export class ExchangeRegistrationController {
   ) {}
 
   @Post(':id/cambios')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(UserRole.Administrator, UserRole.Coordinator)
   create(
     @Param('id', PositiveIdPipe) caseId: number,
 
@@ -45,6 +57,8 @@ export class ExchangeRegistrationController {
   }
 
   @Get(':id/cambios')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(...ALL_USER_ROLES)
   findByCase(
     @Param('id', PositiveIdPipe) caseId: number,
   ) {
