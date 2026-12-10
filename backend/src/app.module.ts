@@ -6,6 +6,7 @@ import { RequestsModule } from './requests/requests.module';
 import { databaseOptions } from './database/database-options';
 import { RefundsModule } from './refunds/refunds.module';
 import { ReturnsModule } from './returns/returns.module';
+import { ExchangesModule } from './exchanges/exchanges.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { ReturnsModule } from './returns/returns.module';
     CasesModule,
     RefundsModule,
     ReturnsModule,
+    ExchangesModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

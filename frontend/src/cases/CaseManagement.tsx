@@ -7,6 +7,7 @@ import { CaseStatusForm } from './CaseStatusForm';
 import { CaseResolutionForm } from './CaseResolutionForm';
 import { RefundSection } from '../refunds/RefundSection';
 import { ReturnSection } from '../returns/ReturnSection';
+import { ExchangeSection } from '../exchanges/ExchangeSection';
 import './case-management.css';
 
 interface CaseManagementProps {
@@ -108,6 +109,19 @@ export function CaseManagement({ caseId, onBack }: CaseManagementProps) {
                 stepNumber={actions.returnStepNumber}
                 requirement={actions.returnRequirement === 'required' ? 'required' : 'optional'}
               />
+            )}
+            {caseDetail.type === 'Cambio' &&
+              (
+                caseDetail.status === 'Aprobado' ||
+                caseDetail.status === 'Cerrado'
+              ) && (
+                <ExchangeSection
+                  key={`exchange-${caseDetail.id}-${caseDetail.status}`}
+                  caseId={caseDetail.id}
+                  status={caseDetail.status}
+                  stepNumber="06"
+                  requirement="required"
+                />
             )}
             {actions.showRefund && (
               <RefundSection

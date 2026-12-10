@@ -1,0 +1,186 @@
+
+.exchange-card button {
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exchange-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.exchange-card button:focus-visible,
+.exchange-card input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.exchange-form-content,
+.exchange-summary,
+.exchange-availability-form,
+.exchange-registration-form {
+  margin-top: 1.25rem;
+}
+
+.exchange-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.exchange-search-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  padding: 0.75rem;
+  font: inherit;
+  color: var(--text-main);
+  background: var(--surface-card);
+}
+
+.exchange-summary dt,
+.exchange-original dt {
+  font-size: 0.82rem;
+  color: var(--text-body);
+}
+
+.exchange-summary dd,
+.exchange-original dd {
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.exchange-inventory-box {
+  margin-top: 1.1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.exchange-inventory-box p {
+  margin: 0.35rem 0 0;
+  color: var(--text-body);
+  font-size: 0.9rem;
+}
+
+.exchange-inventory-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.exchange-badge {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.exchange-badge.available {
+  background: #dcfce7;
+  color: var(--success);
+}
+
+.exchange-badge.unavailable {
+  background: var(--lego-red-soft);
+  color: var(--danger);
+}
+
+.exchange-badge.pending {
+  background: var(--surface-muted);
+  color: var(--text-main);
+}
+
+.exchange-table-wrapper {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.exchange-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.exchange-table th,
+.exchange-table td {
+  padding: 0.75rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+}
+
+.exchange-table th {
+  font-weight: 700;
+}
+
+.exchange-table th:not(:first-child),
+.exchange-table td:not(:first-child) {
+  text-align: center;
+}
+
+.exchange-table td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.exchange-notice {
+  margin-top: 0.75rem;
+  color: var(--text-body);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.exchange-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 1.25rem 0 0;
+}
+
+.exchange-dispatch-grid {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.exchange-stock-message {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+}
+
+.exchange-stock-message.stock-sufficient {
+  background: #dcfce7;
+  color: var(--success);
+}
+
+.exchange-stock-message.stock-insufficient {
+  background: var(--lego-red-soft);
+  color: var(--danger);
+}
+
+@media (max-width: 600px) {
+
+  .exchange-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .exchange-search-row input {
+    flex: initial;
+    width: 100%;
+    max-width: none;
+  }
+}

@@ -60,15 +60,47 @@ describe('Mapeo de acciones por tipo de solicitud y estado', () => {
     expect(screen.getAllByText('Obligatorio')).toHaveLength(2);
   });
 
-  it('muestra solo 05 Devolución (obligatorio) y oculta reembolso en tipo Cambio aprobado', async () => {
+  it('muestra devolución y cambio obligatorios y oculta reembolso en tipo Cambio aprobado', async () => {
+
     fetchMock
-      .mockResolvedValueOnce(response({ ...mockCase, status: 'Aprobado', type: 'Cambio' }))
+      .mockResolvedValueOnce(response({
+        ...mockCase,
+        status: 'Aprobado',
+        type: 'Cambio',
+      }))
       .mockResolvedValueOnce(response(mockHistory));
 
     render(<CaseManagement caseId={101} />);
-    expect(await screen.findByRole('heading', { name: /05.*Devolución de producto/ })).toBeInTheDocument();
-    expect(screen.getByText('Obligatorio')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /Solicitud de reembolso/ })).not.toBeInTheDocument();
+
+    const returnHeading = await screen.findByRole(
+      'heading',
+      { name: /05.*Devolución de producto/ },
+    );
+
+    const exchangeHeading = screen.getByRole(
+      'heading',
+      { name: /06.*Cambio de producto/ },
+    );
+
+    expect(returnHeading).toBeInTheDocument();
+
+    expect(exchangeHeading).toBeInTheDocument();
+
+    expect(
+      returnHeading.compareDocumentPosition(
+        exchangeHeading,
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    expect(
+      screen.getAllByText('Obligatorio'),
+    ).toHaveLength(2);
+
+    expect(
+      screen.queryByRole('heading', {
+        name: /Solicitud de reembolso/,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('muestra solo 05 Reembolso (obligatorio) y oculta devolución en tipo Reembolso aprobado', async () => {

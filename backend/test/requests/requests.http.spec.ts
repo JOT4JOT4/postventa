@@ -41,6 +41,31 @@ describe('HU-01: contrato HTTP de registro', () => {
     expect(response.body).toEqual(fictionalPurchase);
   });
 
+  it('rechaza la consulta de una compra inexistente', async () => {
+    gateway.findById.mockResolvedValue(null);
+
+    const response = await request(app.getHttpServer())
+      .get('/postventa/compras/999')
+      .expect(404);
+
+    expect(response.body.message)
+      .toContain('La compra indicada no existe.');
+
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('consulta una compra sin modificar registros', async () => {
+    await request(app.getHttpServer())
+      .get('/postventa/compras/10')
+      .expect(200);
+
+    expect(gateway.findById)
+      .toHaveBeenCalledWith(10, undefined);
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
   it.each(['0', '-1', '2147483648', 'abc'])('rechaza el identificador de compra %s', async (id) => {
     const response = await request(app.getHttpServer()).get(`/postventa/compras/${id}`).expect(400);
     expect(response.body.message).toContain('identificador');
