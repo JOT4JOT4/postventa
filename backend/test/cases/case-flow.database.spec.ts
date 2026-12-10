@@ -2,6 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { CasesController } from '../../src/cases/cases.controller';
 import { CasesService } from '../../src/cases/cases.service';
 import { RequestsController } from '../../src/requests/requests.controller';
@@ -11,6 +13,7 @@ import { PurchaseGateway } from '../../src/requests/request.types';
 import { databaseSuite, openTestDatabase, closeTestDatabase } from '../requests/database-fixture';
 import { createSharedFixture } from '../requests/shared-schema.fixture';
 import { validInput } from '../requests/fixtures';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 databaseSuite('Flujo HTTP transaccional completo del alcance Sprint 2', () => {
   let db: DataSource;
@@ -21,11 +24,13 @@ databaseSuite('Flujo HTTP transaccional completo del alcance Sprint 2', () => {
     await db.runMigrations();
     const module = await Test.createTestingModule({
       controllers: [RequestsController, CasesController],
-      providers: [RequestsService, CasesService,
+      providers: [RequestsService, CasesService, AuthGuard, RolesGuard,
+        ...authenticatedTestProviders,
         { provide: DataSource, useValue: db },
         { provide: PurchaseGateway, useValue: new DatabasePurchaseGateway(db) }],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });
