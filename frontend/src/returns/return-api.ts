@@ -50,7 +50,13 @@ const apiUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').re
 async function request<T>(caseId: number, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/postventa/solicitudes/${caseId}/devoluciones`, options);
+    response = await fetch(
+      `${apiUrl}/postventa/solicitudes/${caseId}/devoluciones`,
+      {
+        ...options,
+        credentials: 'include',
+      },
+    );
   } catch {
     throw new Error('No se pudo conectar con el servidor de devoluciones. Inténtalo nuevamente.');
   }

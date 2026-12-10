@@ -7,6 +7,7 @@ import { getCaseActionsPolicy } from './case-actions';
 import { useCaseManagement } from './use-case-management';
 import { RefundSection } from '../refunds/RefundSection';
 import { ReturnSection } from '../returns/ReturnSection';
+import { ExchangeSection } from '../exchanges/ExchangeSection';
 
 import './case-management.css';
 
@@ -129,6 +130,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
               </section>
             )}
 
+
             {actions.showReturn && (
               <ReturnSection
                 key={`return-${caseDetail.id}`}
@@ -143,6 +145,20 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                 }
               />
             )}
+
+            {caseDetail.type === 'Cambio' &&
+              (caseDetail.status === 'Aprobado' ||
+                caseDetail.status === 'Cerrado') && (
+                <ExchangeSection
+                  key={`exchange-${caseDetail.id}-${caseDetail.status}`}
+                  caseId={caseDetail.id}
+                  status={caseDetail.status}
+                  canManage={canManage}
+                  stepNumber="06"
+                  requirement="required"
+                />
+              )}
+
 
             {actions.showRefund && (
               <RefundSection
