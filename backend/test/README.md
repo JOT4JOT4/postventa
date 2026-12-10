@@ -9,6 +9,8 @@
   - `case-list.database.spec.ts`: controlador y servicio reales sobre PostgreSQL
     vía HTTP. Comprueba lista vacía, valores y orden guardados, tipo/fecha `null`
     sin registro, cambios en la BD reflejados, coincidencia con el detalle y 404.
+  - `case-search.*.spec.ts` (HU-13): búsqueda por identificador y filtros por tipo y
+    estado, combinados, con validación 400 en español; HTTP con dobles y PostgreSQL.
 
 Ejecutar `npm run test:hu01` y `npm test -- test/cases` desde backend. Las pruebas HTTP aisladas usan dobles;
 las suites de integración usan el adaptador real y tablas ficticias de prueba

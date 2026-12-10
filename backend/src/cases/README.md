@@ -9,8 +9,9 @@
 | `case-history.entity.ts` | Entidad TypeORM para `postventa_historial`; registra cada cambio de estado. |
 | `update-case-status.dto.ts` | DTO para `PATCH /:id/estado`: `status` (requerido), `description`, `reason` y `note` (opcionales, recortados; `note` obligatorio si se rechaza). |
 | `resolve-case.dto.ts` | DTO para `POST /:id/resolucion`: `resolution` (1–4000 chars). |
-| `cases.service.ts` | `findAll` (HU-12), `findById`, `updateStatus`, `resolve`, `getHistory`. Opera sobre la tabla `reclamo` reutilizando `RequestEntity` sin duplicar la entidad. |
-| `cases.controller.ts` | `GET /postventa/solicitudes` (HU-12), `GET /postventa/solicitudes/:id`, `PATCH /postventa/solicitudes/:id/estado`, `POST /postventa/solicitudes/:id/resolucion`, `GET /postventa/solicitudes/:id/historial`. |
+| `cases.service.ts` | `findAll(filters)` (HU-12/HU-13), `findById`, `updateStatus`, `resolve`, `getHistory`. Opera sobre la tabla `reclamo` reutilizando `RequestEntity` sin duplicar la entidad. |
+| `case-list-query.ts` | `CaseListFilters` (`id`, `type`, `status`, opcionales) y `CaseListQueryPipe` (HU-13): valida los query params del listado y responde 400 en español. |
+| `cases.controller.ts` | `GET /postventa/solicitudes` (HU-12, filtros HU-13), `GET /postventa/solicitudes/:id`, `PATCH /postventa/solicitudes/:id/estado`, `POST /postventa/solicitudes/:id/resolucion`, `GET /postventa/solicitudes/:id/historial`. |
 | `cases.module.ts` | Registra `RequestEntity`, `RequestRegistrationEntity`, `RequestItemEntity`, `CaseResolutionEntity` y `CaseHistoryEntity`. |
 
 ## Reglas de negocio aplicadas
@@ -22,7 +23,7 @@
 
 ## Consulta de casos — HU-12
 
-`GET /postventa/solicitudes` no recibe parámetros ni pagina. Responde 200 con un arreglo
+`GET /postventa/solicitudes` no pagina. Sin parámetros responde 200 con un arreglo
 (vacío si no hay casos) de `{ id, type, status, createdAt, purchaseId, customerId }`.
 `findAll()` usa una sola consulta `reclamo LEFT JOIN postventa_registro`, ordenada por
 `fecha_registro` descendente (sin fecha al final) e `id_reclamo` descendente.
@@ -31,6 +32,26 @@
 supuestos. Si la BD falla responde 503 con un mensaje genérico, sin detalles internos.
 El detalle de cada caso se obtiene con el `GET /postventa/solicitudes/:id` existente.
 
+## Búsqueda y filtros — HU-13
+
+`GET /postventa/solicitudes` acepta tres query params opcionales, combinables entre sí:
+
+| Parámetro | Valor | Efecto |
+|---|---|---|
+| `id` | Entero 1–2147483647 (mismas reglas que `PositiveIdPipe`) | Solo el caso con ese `id_reclamo`. |
+| `type` | `Reclamo`, `Cambio`, `Devolución` o `Reembolso` (exacto) | Casos con ese tipo en `postventa_registro`; excluye los casos sin tipo registrado. |
+| `status` | `Abierto`, `En revisión`, `Aprobado`, `Rechazado` o `Cerrado` (exacto) | Casos con ese estado actual en `reclamo`. |
+
+Ejemplo: `GET /postventa/solicitudes?type=Cambio&status=En%20revisi%C3%B3n`. Los criterios se
+combinan con AND y se aplican en la misma consulta SQL parametrizada, conservando el orden de HU-12.
+Sin parámetros la respuesta es idéntica a HU-12. Una búsqueda sin coincidencias responde 200 con `[]`.
+
+`CaseListQueryPipe` responde 400 con mensaje en español ante un parámetro desconocido
+(`Parámetro de búsqueda no permitido. Usa solo id, type o status.`), un parámetro repetido,
+un valor vacío, un ID inválido o un tipo/estado fuera del dominio, sin consultar la BD. Se usa
+un pipe propio en lugar de un DTO para que el `ValidationPipe` global no responda en inglés.
+Los permisos no cambian: los tres roles pueden consultar el listado, con o sin filtros.
+
 ## Migración relacionada
 
 `../database/migrations/1793000000000-AddCaseManagement.ts` agrega `descripcion` a `reclamo`, la restricción `CHECK` de estados, las tablas `postventa_resolucion` y `postventa_historial`, y el evento inicial del historial para cada reclamo existente.
@@ -38,7 +59,7 @@ El detalle de cada caso se obtiene con el `GET /postventa/solicitudes/:id` exist
 ## Separación de responsabilidades
 
 - `cases.service.ts`: fachada inyectable que recibe `DataSource`; mantiene los métodos del controlador y delega lectura y escritura.
-- `case-reader.ts`: `CaseReader.findAll()` devuelve resúmenes; `findById(id)` devuelve detalle; `getHistory(id)` devuelve eventos cronológicos. Recibe `DataSource`, devuelve promesas y convierte fallos del motor en 503.
+- `case-reader.ts`: `CaseReader.findAll(filters)` devuelve resúmenes, filtrados si se indican criterios; `findById(id)` devuelve detalle; `getHistory(id)` devuelve eventos cronológicos. Recibe `DataSource`, devuelve promesas y convierte fallos del motor en 503.
 - `case-detail.ts`: `loadCaseDetail(manager, id)` reúne caso, tipo, productos y resolución. Recibe el administrador de la consulta o transacción; devuelve el detalle o lanza 404.
 - `case-writer.ts`: `CaseWriter.updateStatus(id, dto)` bloquea el caso con `FOR UPDATE`, valida el cambio y guarda estado e historial atómicamente; devuelve el detalle. `resolve(id, dto)` aplica el mismo bloqueo, conserva una única resolución y devuelve su fecha y texto; un duplicado recibe 409.
 - `case-rules.ts`: `validateCaseUpdate(current, next, note)` valida terminalidad, transición y motivo obligatorio de rechazo; no devuelve datos, lanza 400 si incumple una regla.

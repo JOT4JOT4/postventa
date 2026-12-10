@@ -1,3 +1,4 @@
+import { CaseFilters } from './CaseFilters';
 import { CaseStatus } from './CaseStatus';
 import { useCaseList } from './use-case-list';
 import './case-management.css';
@@ -10,7 +11,10 @@ function formatDate(isoDate: string | null) {
 }
 
 export function CaseList() {
-  const { cases, loading, error, reload } = useCaseList();
+  const {
+    cases, loading, error, reload, draft, setDraft, filterError, applyFilters, clearFilters, hasFilters,
+  } = useCaseList();
+  const countLabel = cases.length === 1 ? '1 caso' : `${cases.length} casos`;
 
   return (
     <main id="main-content" tabIndex={-1} className="postventa-page">
@@ -21,6 +25,14 @@ export function CaseList() {
           <h1>Casos de Postventa</h1>
           <p>Consulta los casos registrados, su tipo y su estado actual.</p>
         </header>
+
+        <CaseFilters
+          draft={draft}
+          error={filterError}
+          onChange={setDraft}
+          onApply={applyFilters}
+          onClear={clearFilters}
+        />
 
         {loading ? (
           <p className="loading-indicator">Cargando casos…</p>
@@ -34,6 +46,13 @@ export function CaseList() {
               </button>
             </div>
           </div>
+        ) : cases.length === 0 && hasFilters ? (
+          <div className="case-list-empty" role="status">
+            <p>No se encontraron casos que coincidan con los criterios de búsqueda.</p>
+            <button type="button" className="secondary-button" onClick={clearFilters}>
+              Ver todos los casos
+            </button>
+          </div>
         ) : cases.length === 0 ? (
           <div className="case-list-empty">
             <p>Aún no hay casos registrados.</p>
@@ -42,7 +61,10 @@ export function CaseList() {
         ) : (
           <div className="case-table-wrapper">
             <table className="case-table">
-              <caption>{cases.length === 1 ? '1 caso registrado' : `${cases.length} casos registrados`}</caption>
+              <caption>
+                {hasFilters ? `${countLabel} con los criterios aplicados` :
+                  `${countLabel} ${cases.length === 1 ? 'registrado' : 'registrados'}`}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">ID</th>
