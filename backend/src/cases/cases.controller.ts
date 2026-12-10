@@ -6,8 +6,10 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
+import { CaseListFilters, CaseListQueryPipe } from './case-list-query';
 import { ALL_USER_ROLES, UserRole } from '../auth/auth.types';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -24,8 +26,8 @@ export class CasesController {
 
   @Get()
   @Roles(...ALL_USER_ROLES)
-  findAll() {
-    return this.cases.findAll();
+  findAll(@Query(CaseListQueryPipe) filters: CaseListFilters) {
+    return this.cases.findAll(filters);
   }
 
   @Get(':id')

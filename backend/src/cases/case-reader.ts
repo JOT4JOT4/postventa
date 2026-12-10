@@ -4,17 +4,22 @@ import { RequestEntity } from '../requests/request.entity';
 import { RequestRegistrationEntity } from '../requests/request-registration.entity';
 import { CaseHistoryEntity } from './case-history.entity';
 import { loadCaseDetail } from './case-detail';
+import { CaseListFilters } from './case-list-query';
 
 export class CaseReader {
   constructor(private readonly db: DataSource) {}
 
-  async findAll() {
+  async findAll(filters: CaseListFilters = {}) {
     try {
-      return await this.db.manager.createQueryBuilder(RequestEntity, 'r')
+      const query = this.db.manager.createQueryBuilder(RequestEntity, 'r')
         .leftJoin(RequestRegistrationEntity, 'reg', 'reg.requestId = r.id')
         .select('r.id', 'id').addSelect('reg.type', 'type')
         .addSelect('r.status', 'status').addSelect('reg.createdAt', 'createdAt')
-        .addSelect('r.purchaseId', 'purchaseId').addSelect('r.customerId', 'customerId')
+        .addSelect('r.purchaseId', 'purchaseId').addSelect('r.customerId', 'customerId');
+      if (filters.id !== undefined) query.andWhere('r.id = :id', { id: filters.id });
+      if (filters.type !== undefined) query.andWhere('reg.type = :type', { type: filters.type });
+      if (filters.status !== undefined) query.andWhere('r.status = :status', { status: filters.status });
+      return await query
         .orderBy('reg.createdAt', 'DESC', 'NULLS LAST').addOrderBy('r.id', 'DESC')
         .getRawMany<{
           id: number; type: string | null; status: string; createdAt: Date | null;

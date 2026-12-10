@@ -34,6 +34,13 @@ export interface CaseSummary {
   customerId: number;
 }
 
+/** Criterios de búsqueda del listado (HU-13); los valores vacíos no se envían. */
+export interface CaseListFilters {
+  id?: string;
+  type?: string;
+  status?: string;
+}
+
 export interface CaseHistoryEntry {
   previousStatus: string | null;
   newStatus: string;
@@ -72,8 +79,11 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function listCases() {
-  return apiRequest<CaseSummary[]>('solicitudes');
+export function listCases(filters: CaseListFilters = {}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  const query = params.toString();
+  return apiRequest<CaseSummary[]>(query ? `solicitudes?${query}` : 'solicitudes');
 }
 
 export function getCase(id: number) {

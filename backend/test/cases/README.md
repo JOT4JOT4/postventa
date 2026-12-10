@@ -9,6 +9,8 @@ Todas usan `CasesController` o `CasesService`; los datos son ficticios.
 - `case-errors.spec.ts`: fallo asíncrono al consultar historial convertido en 503 sin revelar información SQL.
 - `case-list.http.spec.ts`: listado, lista vacía y error seguro de lectura.
 - `case-list.database.spec.ts`: listado y detalle HTTP contra PostgreSQL, orden y valores ausentes.
+- `case-search.http.spec.ts` (HU-13): criterios válidos y combinados entregados al servicio, sin parámetros igual que HU-12, 400 en español sin consultar la BD (ID, tipo, estado, vacíos, repetidos, desconocidos) y acceso de Operador.
+- `case-search.database.spec.ts` (HU-13): búsqueda por ID, filtros por tipo y estado, combinaciones con y sin coincidencias, exclusión de casos sin tipo, cambios de estado reflejados y 400 con PostgreSQL real.
 
 Ejecutar `npm test -- --runInBand test/cases` desde backend. Las suites PostgreSQL requieren `POSTVENTA_TEST_DATABASE_URL` apuntando a una base exclusiva terminada en `_test`; crean y eliminan solo sus esquemas temporales. Sin esa variable se omiten y no prueban persistencia.
 
