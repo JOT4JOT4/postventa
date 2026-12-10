@@ -9,6 +9,7 @@ import './exchange.css';
 interface Props {
   caseId: number;
   status: string;
+  canManage?: boolean;
   stepNumber?: string;
   requirement?: 'required' | 'optional';
 }
@@ -16,11 +17,16 @@ interface Props {
 export function ExchangeSection({
   caseId,
   status,
+  canManage = false,
   stepNumber = '06',
   requirement,
 }: Props) {
 
-  const form = useExchange(caseId, status);
+  const form = useExchange(
+    caseId,
+    status,
+    canManage,
+  );
 
   const [stockBusy, setStockBusy] = useState(false);
 
@@ -53,8 +59,9 @@ export function ExchangeSection({
       </h2>
 
       <p className="section-desc">
-        Registra el reemplazo autorizado del producto
-        original y consulta su disponibilidad en Inventario.
+        {canManage
+          ? 'Registra el reemplazo autorizado del producto original y consulta su disponibilidad en Inventario.'
+          : 'Consulta los cambios registrados y la disponibilidad de productos en Inventario.'}
       </p>
 
       <button
@@ -269,8 +276,9 @@ export function ExchangeSection({
 
           ) : (
             <p className="exchange-notice">
-              Debes registrar primero la devolución
-              del producto original.
+              {canManage
+                ? 'Debes registrar primero la devolución del producto original.'
+                : 'El caso todavía no tiene una devolución registrada.'}
             </p>
           )}
 
@@ -295,51 +303,64 @@ export function ExchangeSection({
 
           )}
 
-          <form
-            className="exchange-registration-form"
-            onSubmit={event => {
-              event.preventDefault();
-              void form.submit();
-            }}
-          >
 
-            <div className="field-group">
+          {canManage ? (
 
-              <label htmlFor="exchange-justification">
-                Justificación del cambio
-              </label>
+            <form
+              className="exchange-registration-form"
+              onSubmit={event => {
+                event.preventDefault();
+                void form.submit();
+              }}
+            >
 
-              <textarea
-                id="exchange-justification"
-                required
-                rows={3}
-                maxLength={2000}
-                value={form.justification}
-                disabled={busy}
-                onChange={event =>
-                  form.setJustification(event.target.value)
-                }
-              />
+              <div className="field-group">
 
-              <p className="char-count">
-                {form.justification.length}/2000
-              </p>
+                <label htmlFor="exchange-justification">
+                  Justificación del cambio
+                </label>
 
-            </div>
+                <textarea
+                  id="exchange-justification"
+                  required
+                  rows={3}
+                  maxLength={2000}
+                  value={form.justification}
+                  disabled={busy}
+                  onChange={event =>
+                    form.setJustification(event.target.value)
+                  }
+                />
 
-            <div className="card-actions">
+                <p className="char-count">
+                  {form.justification.length}/2000
+                </p>
 
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={!form.canRegister || busy}
-              >
-                Registrar cambio
-              </button>
+              </div>
 
-            </div>
+              <div className="card-actions">
 
-          </form>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={!form.canRegister || busy}
+                >
+                  Registrar cambio
+                </button>
+
+              </div>
+
+            </form>
+
+          ) : (
+
+            <p className="resolution-locked-note">
+              Tu rol permite consultar los cambios registrados,
+              pero no registrar nuevos cambios.
+            </p>
+
+          )}
+
 
         </div>
 

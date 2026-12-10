@@ -103,7 +103,7 @@ describe('HU-08: gestión de cambios', () => {
   it('recupera la devolución y recepción original', async () => {
 
     const { result } = renderHook(
-      () => useExchange(15, 'Aprobado'),
+      () => useExchange(15, 'Aprobado', true),
     );
 
     await act(async () => {
@@ -125,7 +125,7 @@ describe('HU-08: gestión de cambios', () => {
   it('registra un cambio válido', async () => {
 
     const { result } = renderHook(
-      () => useExchange(15, 'Aprobado'),
+      () => useExchange(15, 'Aprobado', true),
     );
 
     await act(async () => {
@@ -162,7 +162,7 @@ describe('HU-08: gestión de cambios', () => {
   it('bloquea el registro sin stock', async () => {
 
     const { result } = renderHook(
-      () => useExchange(15, 'Aprobado'),
+      () => useExchange(15, 'Aprobado', true),
     );
 
     await act(async () => {
@@ -211,7 +211,7 @@ describe('HU-08: gestión de cambios', () => {
       });
 
     const { result } = renderHook(
-      () => useExchange(15, 'Aprobado'),
+      () => useExchange(15, 'Aprobado', true),
     );
 
     await act(async () => {
@@ -240,7 +240,7 @@ describe('HU-08: gestión de cambios', () => {
       .mockResolvedValue([exchange]);
 
     const { result } = renderHook(
-      () => useExchange(15, 'Cerrado'),
+      () => useExchange(15, 'Cerrado', true),
     );
 
     await act(async () => {
@@ -256,4 +256,47 @@ describe('HU-08: gestión de cambios', () => {
     expect(getReturns)
       .not.toHaveBeenCalled();
   });
+
+  it('impide registrar cambios cuando el usuario no tiene permisos', async () => {
+
+    const { result } = renderHook(
+      () => useExchange(15, 'Aprobado', false),
+    );
+
+    await act(async () => {
+      await result.current.load();
+    });
+
+    act(() => {
+      result.current.setAvailability(product);
+
+      result.current.setJustification(
+        'Producto defectuoso',
+      );
+    });
+
+    expect(result.current.loaded).toBe(true);
+
+    expect(result.current.receptionConfirmed)
+      .toBe(true);
+
+    expect(result.current.sufficientStock)
+      .toBe(true);
+
+    expect(result.current.canRegister)
+      .toBe(false);
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(createExchange)
+      .not.toHaveBeenCalled();
+
+    expect(result.current.error)
+      .toBe(
+        'Tu rol no permite registrar cambios de producto.',
+      );
+  });
+
 });

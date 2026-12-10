@@ -153,6 +153,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                   key={`exchange-${caseDetail.id}-${caseDetail.status}`}
                   caseId={caseDetail.id}
                   status={caseDetail.status}
+                  canManage={canManage}
                   stepNumber="06"
                   requirement="required"
                 />

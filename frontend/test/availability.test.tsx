@@ -84,6 +84,9 @@ describe('HU-09: consulta de disponibilidad', () => {
       expect.stringContaining(
         '/postventa/productos/1/disponibilidad',
       ),
+      expect.objectContaining({
+        credentials: 'include',
+      }),
     );
   });
 

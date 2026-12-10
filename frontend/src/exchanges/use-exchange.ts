@@ -23,6 +23,7 @@ import type {
 export function useExchange(
   caseId: number,
   status: string,
+  canManage = false,
 ) {
 
   const [exchanges, setExchanges] =
@@ -89,6 +90,7 @@ export function useExchange(
     );
 
   const canRegister =
+    canManage &&
     approved &&
     loaded &&
     !busy &&
@@ -177,6 +179,14 @@ export function useExchange(
   function submit() {
 
     if (inFlight.current) return;
+
+    if (!canManage) {
+      setError(
+        'Tu rol no permite registrar cambios de producto.',
+      );
+
+      return;
+    }
 
     if (!canRegister || !availability) {
 

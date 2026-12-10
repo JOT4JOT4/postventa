@@ -1,4 +1,3 @@
-
 export interface WarehouseStock {
   warehouseId: number;
   warehouseName: string;
@@ -29,6 +28,9 @@ export async function getProductAvailability(
   try {
     response = await fetch(
       `${apiUrl}/postventa/productos/${productId}/disponibilidad`,
+      {
+        credentials: 'include',
+      },
     );
   } catch {
     throw new Error(
@@ -96,7 +98,10 @@ async function exchangeRequest<T>(
   try {
     response = await fetch(
       `${apiUrl}/postventa/casos/${caseId}/cambios`,
-      options,
+      {
+        ...options,
+        credentials: 'include',
+      },
     );
 
   } catch {

@@ -120,9 +120,10 @@ describe('HU-08 / HU-09: formulario de cambios', () => {
       <ExchangeSection
         caseId={15}
         status="Aprobado"
+        canManage={true}
         stepNumber="06"
         requirement="required"
-      />,
+      />
     );
 
     await user.click(
@@ -652,6 +653,122 @@ describe('HU-08 / HU-09: formulario de cambios', () => {
 
     expect(listExchanges)
       .toHaveBeenCalledTimes(2);
+
+    expect(createExchange)
+      .not.toHaveBeenCalled();
+  });
+
+  it('permite al Operador consultar stock sin mostrar el formulario de registro', async () => {
+
+    const user = userEvent.setup();
+
+    render(
+      <ExchangeSection
+        caseId={15}
+        status="Aprobado"
+        canManage={false}
+        requirement="required"
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Consultar cambio',
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        /Tu rol permite consultar los cambios registrados/,
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('Recibida apta'),
+    ).toBeInTheDocument();
+
+    await searchProduct(user);
+
+    expect(getProductAvailability)
+      .toHaveBeenCalledWith(1);
+
+    expect(
+      screen.getByText('Con stock reportado'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByLabelText(
+        'Justificación del cambio',
+      ),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Registrar cambio',
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(createExchange)
+      .not.toHaveBeenCalled();
+  });
+
+  it('permite al Operador consultar un cambio y su evidencia de despacho', async () => {
+
+    vi.mocked(listExchanges)
+      .mockResolvedValue([{
+        ...exchange,
+        status: 'Despacho sin verificar',
+        dispatchEvidence: {
+          status: 'Evidencia compatible',
+          expectedQuantity: 2,
+          dispatchedQuantity: 2,
+          movementIds: [200],
+          observation:
+            'El egreso coincide con el reemplazo.',
+        },
+      }]);
+
+    const user = userEvent.setup();
+
+    render(
+      <ExchangeSection
+        caseId={15}
+        status="Cerrado"
+        canManage={false}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Consultar cambio',
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        /Cambio #8 registrado/,
+      ),
+    ).toBeInTheDocument();
+
+    const panel = screen.getByRole('group', {
+      name: 'Evidencia de despacho en Inventario',
+    });
+
+    expect(
+      within(panel).getByText(
+        'Evidencia compatible',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      within(panel).getByText('#200'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Registrar cambio',
+      }),
+    ).not.toBeInTheDocument();
 
     expect(createExchange)
       .not.toHaveBeenCalled();
