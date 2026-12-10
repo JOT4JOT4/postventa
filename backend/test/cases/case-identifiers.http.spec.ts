@@ -1,8 +1,11 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { CasesController } from '../../src/cases/cases.controller';
 import { CasesService } from '../../src/cases/cases.service';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 const endpoints = [
   { method: 'get', suffix: '', handler: 'findById', body: undefined },
@@ -20,9 +23,15 @@ describe.each(endpoints)('Identificadores en $method /solicitudes/:id$suffix', e
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CasesController],
-      providers: [{ provide: CasesService, useValue: service }],
+      providers: [
+        { provide: CasesService, useValue: service },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
+      ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
     await app.init();
   });

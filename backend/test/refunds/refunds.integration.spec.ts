@@ -2,6 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { RefundsController } from '../../src/refunds/refunds.controller';
 import { RefundsService } from '../../src/refunds/refunds.service';
 import { RequestsService } from '../../src/requests/requests.service';
@@ -11,6 +13,7 @@ import { CaseStatus } from '../../src/cases/case.types';
 import { RequestType } from '../../src/requests/request.types';
 import { databaseSuite, openTestDatabase, closeTestDatabase } from '../requests/database-fixture';
 import { createSharedFixture } from '../requests/shared-schema.fixture';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
   let db: DataSource;
@@ -27,9 +30,17 @@ databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
     });
     caseId = registered.id;
     const module = await Test.createTestingModule({
-      controllers: [RefundsController], providers: [RefundsService, { provide: DataSource, useValue: db }],
+      controllers: [RefundsController],
+      providers: [
+        RefundsService,
+        { provide: DataSource, useValue: db },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
+      ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
   });
@@ -48,6 +59,14 @@ databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
       amount: '1234.56', status: 'Pendiente' });
     const stored = await request(app.getHttpServer()).get(path).expect(200);
     expect(stored.body).toEqual([created.body]);
+    const detail = await request(app.getHttpServer())
+      .get(`/api/postventa/reembolsos/${created.body.id}`).expect(200);
+    expect(detail.body).toMatchObject({
+      id: created.body.id, id_venta: 10, id_pedido: 100, monto: '1234.56',
+      estado: 'Pendiente', motivo: 'Solicitud ficticia de reembolso.',
+    });
+    expect(detail.body.fecha_solicitud).toBeTruthy();
+    await request(app.getHttpServer()).get('/api/postventa/reembolsos/2147483647').expect(404);
     await request(app.getHttpServer()).post(path).send({ amount: '50' }).expect(409);
     expect((await cases.findById(caseId)).status).toBe('Aprobado');
     expect(await cases.getHistory(caseId)).toHaveLength(3);

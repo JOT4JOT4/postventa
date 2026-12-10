@@ -1,23 +1,33 @@
 import { CaseStatus } from './CaseStatus';
 import { CaseHistory } from './CaseHistory';
-import { getCaseActionsPolicy } from './case-actions';
-import { useCaseManagement } from './use-case-management';
 import { CaseInformation } from './CaseInformation';
 import { CaseStatusForm } from './CaseStatusForm';
 import { CaseResolutionForm } from './CaseResolutionForm';
+import { getCaseActionsPolicy } from './case-actions';
+import { useCaseManagement } from './use-case-management';
 import { RefundSection } from '../refunds/RefundSection';
 import { ReturnSection } from '../returns/ReturnSection';
 import { ExchangeSection } from '../exchanges/ExchangeSection';
+
 import './case-management.css';
 
 interface CaseManagementProps {
   caseId: number;
+  canManage?: boolean;
   onBack?: () => void;
 }
 
-export function CaseManagement({ caseId, onBack }: CaseManagementProps) {
+export function CaseManagement({ caseId, canManage = false, onBack }: CaseManagementProps) {
   const management = useCaseManagement(caseId);
-  const { caseDetail, history, loading, error, successMessage, reload } = management;
+
+  const {
+    caseDetail,
+    history,
+    loading,
+    error,
+    successMessage,
+    reload,
+  } = management;
 
   if (loading) {
     return (
@@ -92,29 +102,53 @@ export function CaseManagement({ caseId, onBack }: CaseManagementProps) {
 
         <div className="case-grid">
           <div className="case-main-content">
+
             <CaseInformation caseDetail={caseDetail} />
-            <CaseStatusForm management={management} />
-            <CaseResolutionForm management={management} />
+
+            <CaseStatusForm
+              management={management}
+              canManage={canManage}
+            />
+
+            <CaseResolutionForm
+              management={management}
+              canManage={canManage}
+            />
+
             {actions.pendingNotice && (
-              <section className="case-card case-actions-locked" aria-label="Acciones posteriores al aprobar">
-                <h2 className="card-title"><span>05</span> Acciones posteriores</h2>
-                <p className="resolution-locked-note">{actions.pendingNotice}</p>
+              <section
+                className="case-card case-actions-locked"
+                aria-label="Acciones posteriores al aprobar"
+              >
+                <h2 className="card-title">
+                  <span>05</span> Acciones posteriores
+                </h2>
+
+                <p className="resolution-locked-note">
+                  {actions.pendingNotice}
+                </p>
               </section>
             )}
+
+
             {actions.showReturn && (
               <ReturnSection
                 key={`return-${caseDetail.id}`}
                 caseId={caseDetail.id}
                 status={caseDetail.status}
+                canManage={canManage}
                 stepNumber={actions.returnStepNumber}
-                requirement={actions.returnRequirement === 'required' ? 'required' : 'optional'}
+                requirement={
+                  actions.returnRequirement === 'required'
+                    ? 'required'
+                    : 'optional'
+                }
               />
             )}
+
             {caseDetail.type === 'Cambio' &&
-              (
-                caseDetail.status === 'Aprobado' ||
-                caseDetail.status === 'Cerrado'
-              ) && (
+              (caseDetail.status === 'Aprobado' ||
+                caseDetail.status === 'Cerrado') && (
                 <ExchangeSection
                   key={`exchange-${caseDetail.id}-${caseDetail.status}`}
                   caseId={caseDetail.id}
@@ -122,16 +156,24 @@ export function CaseManagement({ caseId, onBack }: CaseManagementProps) {
                   stepNumber="06"
                   requirement="required"
                 />
-            )}
+              )}
+
+
             {actions.showRefund && (
               <RefundSection
                 key={caseDetail.id}
                 caseId={caseDetail.id}
                 status={caseDetail.status}
+                canManage={canManage}
                 stepNumber={actions.refundStepNumber}
-                requirement={actions.refundRequirement === 'required' ? 'required' : 'optional'}
+                requirement={
+                  actions.refundRequirement === 'required'
+                    ? 'required'
+                    : 'optional'
+                }
               />
             )}
+
           </div>
 
           {/* Lateral History */}

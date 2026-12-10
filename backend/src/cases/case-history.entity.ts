@@ -24,4 +24,11 @@ export class CaseHistoryEntity {
 
   @Column({ name: 'fecha_cambio', type: 'timestamptz', default: () => 'now()' })
   changedAt!: Date;
+
+  /** HU-15: `sub` del JWT de quien hizo el cambio; null en registros anteriores. */
+  @Column({ name: 'usuario_id', type: 'varchar', length: 255, nullable: true })
+  userId!: string | null;
+
+  @Column({ name: 'usuario_nombre', type: 'varchar', length: 255, nullable: true })
+  userName!: string | null;
 }

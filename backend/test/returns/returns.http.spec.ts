@@ -1,8 +1,11 @@
 import { ConflictException, INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { ReturnsController } from '../../src/returns/returns.controller';
 import { ReturnsService } from '../../src/returns/returns.service';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 describe('HU-06: validación y contrato HTTP de devoluciones', () => {
   let app: INestApplication;
@@ -11,9 +14,16 @@ describe('HU-06: validación y contrato HTTP de devoluciones', () => {
   const input = { purchaseItemId: 30, quantity: 2, returnDate: '2026-11-14', reason: 'Piezas faltantes' };
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [ReturnsController], providers: [{ provide: ReturnsService, useValue: service }],
+      controllers: [ReturnsController],
+      providers: [
+        { provide: ReturnsService, useValue: service },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
+      ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });

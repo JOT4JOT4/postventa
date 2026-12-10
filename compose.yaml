@@ -23,6 +23,9 @@ services:
       DATABASE_NAME: postventa
       DATABASE_USER: postventa
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+      SSO_JWT_SECRET: ${SSO_JWT_SECRET:?Define SSO_JWT_SECRET en el archivo .env}
+      SSO_JWT_ISSUER: ${SSO_JWT_ISSUER:-}
+      SSO_JWT_AUDIENCE: ${SSO_JWT_AUDIENCE:-}
       DATABASE_SSL: "false"
       FRONTEND_ORIGIN: http://localhost:${POSTVENTA_WEB_PORT:-5173}
       PORT: 3000

@@ -2,9 +2,12 @@ import { BadRequestException, INestApplication, ServiceUnavailableException, Val
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { CasesController } from '../../src/cases/cases.controller';
 import { CasesService } from '../../src/cases/cases.service';
 import { CaseStatus } from '../../src/cases/case.types';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 const BASE_CASE = {
   id: 1, purchaseId: 10, customerId: 20, reason: 'Faltan piezas.',
@@ -27,9 +30,13 @@ describe('HU-05/HU-14: evaluación y estados HTTP', () => {
       providers: [
         { provide: CasesService, useValue: service },
         { provide: DataSource, useValue: {} },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
       ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });

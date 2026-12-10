@@ -43,6 +43,15 @@ describe('HU-10: registro y consulta de reembolso desde el caso', () => {
     expect(screen.queryByRole('button', { name: 'Registrar solicitud de reembolso' })).not.toBeInTheDocument();
   });
 
+  it('mantiene la consulta disponible y bloquea el registro para Operador', async () => {
+    fetchMock.mockResolvedValueOnce(response([]));
+    render(<RefundSection caseId={101} status="Aprobado" canManage={false} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Consultar reembolso' }));
+
+    expect(await screen.findByText(/Tu rol permite consultar el caso/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Monto a reembolsar')).not.toBeInTheDocument();
+  });
+
   it.each(['Abierto', 'En revisión', 'Rechazado', 'Cerrado'])('no ofrece registro para estado %s', async status => {
     fetchMock.mockResolvedValueOnce(response([]));
     await consult(status);

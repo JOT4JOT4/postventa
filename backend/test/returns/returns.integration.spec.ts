@@ -2,6 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { AuthGuard } from '../../src/auth/auth.guard';
+import { RolesGuard } from '../../src/auth/roles.guard';
 import { ReturnsController } from '../../src/returns/returns.controller';
 import { ReturnsService } from '../../src/returns/returns.service';
 import { RequestsService } from '../../src/requests/requests.service';
@@ -12,6 +14,7 @@ import { RequestType } from '../../src/requests/request.types';
 import { databaseSuite, openTestDatabase, closeTestDatabase } from '../requests/database-fixture';
 import { createSharedFixture } from '../requests/shared-schema.fixture';
 import { returnInput } from './return-fixture';
+import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 
 databaseSuite('HU-06: registro HTTP conectado a la compra y al caso', () => {
   let db: DataSource;
@@ -28,9 +31,17 @@ databaseSuite('HU-06: registro HTTP conectado a la compra y al caso', () => {
     });
     caseId = registered.id;
     const module = await Test.createTestingModule({
-      controllers: [ReturnsController], providers: [ReturnsService, { provide: DataSource, useValue: db }],
+      controllers: [ReturnsController],
+      providers: [
+        ReturnsService,
+        { provide: DataSource, useValue: db },
+        AuthGuard,
+        RolesGuard,
+        ...authenticatedTestProviders,
+      ],
     }).compile();
     app = module.createNestApplication();
+    installAuthenticatedTestSession(app);
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
   });

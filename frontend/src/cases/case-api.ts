@@ -34,11 +34,21 @@ export interface CaseSummary {
   customerId: number;
 }
 
+/** Criterios de búsqueda del listado (HU-13); los valores vacíos no se envían. */
+export interface CaseListFilters {
+  id?: string;
+  type?: string;
+  status?: string;
+}
+
 export interface CaseHistoryEntry {
   previousStatus: string | null;
   newStatus: string;
   note: string | null;
   changedAt: string;
+  /** HU-15: usuario que hizo el cambio; null o ausente en registros anteriores. */
+  userId?: string | null;
+  userName?: string | null;
 }
 
 export interface UpdateStatusInput {
@@ -57,7 +67,10 @@ const apiUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').re
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/postventa/${path}`, options);
+    response = await fetch(`${apiUrl}/postventa/${path}`, {
+      ...options,
+      credentials: 'include',
+    });
   } catch {
     throw new Error('No se pudo conectar con el servidor. Verifica tu conexión e inténtalo nuevamente.');
   }
@@ -69,8 +82,11 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function listCases() {
-  return apiRequest<CaseSummary[]>('solicitudes');
+export function listCases(filters: CaseListFilters = {}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  const query = params.toString();
+  return apiRequest<CaseSummary[]>(query ? `solicitudes?${query}` : 'solicitudes');
 }
 
 export function getCase(id: number) {

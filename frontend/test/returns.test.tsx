@@ -52,6 +52,15 @@ describe('HU-06: formulario de registro y consulta de devoluciones', () => {
     expect(screen.queryByRole('button', { name: 'Registrar devolución' })).not.toBeInTheDocument();
   });
 
+  it('mantiene la consulta disponible y bloquea el registro para Operador', async () => {
+    fetchMock.mockResolvedValueOnce(response(data));
+    render(<ReturnSection caseId={101} status="Aprobado" canManage={false} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Consultar devolución' }));
+
+    expect(await screen.findByText(/Tu rol permite consultar el caso/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Cantidad a devolver')).not.toBeInTheDocument();
+  });
+
   it.each(['Abierto', 'En revisión', 'Rechazado', 'Cerrado'])('impide el registro en estado %s', async status => {
     fetchMock.mockResolvedValueOnce(response(data));
     await consult(status);

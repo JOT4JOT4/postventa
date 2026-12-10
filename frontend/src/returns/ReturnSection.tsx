@@ -6,6 +6,7 @@ import './return.css';
 interface Props {
   caseId: number;
   status: string;
+  canManage?: boolean;
   stepNumber?: string;
   requirement?: 'required' | 'optional';
 }
@@ -22,7 +23,7 @@ function formatReceptionDate(value: string): string {
   return parsed.toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-export function ReturnSection({ caseId, status, stepNumber = '05', requirement }: Props) {
+export function ReturnSection({ caseId, status, canManage = true, stepNumber = '05', requirement }: Props) {
   const form = useReturn(caseId);
   const record = form.record;
   const reception = form.reception;
@@ -99,8 +100,10 @@ export function ReturnSection({ caseId, status, stepNumber = '05', requirement }
           </div>
         )}
       </div> : form.loaded && status === 'Aprobado' ? (
-        form.products.some(item => item.availableQuantity > 0) ? <ReturnForm form={form} /> :
-          <p className="return-notice">No hay productos del caso con unidades disponibles para devolver.</p>
+        canManage ? (
+          form.products.some(item => item.availableQuantity > 0) ? <ReturnForm form={form} /> :
+            <p className="return-notice">No hay productos del caso con unidades disponibles para devolver.</p>
+        ) : <p className="return-notice">Tu rol permite consultar el caso, pero no registrar una devolución.</p>
       ) : form.loaded ? <p className="return-notice">No hay devolución registrada. Solo puede registrarse cuando el caso esté aprobado.</p> : null}
     </section>
   );

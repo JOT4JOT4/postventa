@@ -56,9 +56,15 @@ IDs de casos antiguos con los de las tablas compartidas.
 
 `1794652800000-CreateRefundRequests.ts`: `up(runner)` crea `reembolso` con ID generado, FK a `reclamo`, monto NUMERIC(15,2) positivo, estado inicial Pendiente, fecha con zona y UNIQUE por caso. No altera las tablas previas. `down()` exige conciliación manual para no borrar solicitudes.
 
+`1797000000000-EnableFinanceRefundResults.ts`: amplía el CHECK del estado a Pendiente, Aprobado y Rechazado y agrega referencia/detalle de la operación financiera. El callback `POST /api/postventa/reembolsos/:id_reembolso/notificacion-finanzas` registra la decisión final de Finanzas, no confirma un desembolso. No modifica tablas de Finanzas; `down()` requiere conciliación manual.
+
 ## Registro de devoluciones — HU-06
 
 `1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `detalle_pedido.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
+
+## Historial con usuario — HU-15
+
+`1797100000000-AddHistoryUser.ts`: `up(runner)` agrega a `postventa_historial` las columnas `usuario_id` y `usuario_nombre`, ambas `varchar(255) NULL`, sin modificar migraciones anteriores ni filas existentes (quedan sin usuario). `down(runner)` elimina solo esas dos columnas. **Solo modelo local:** la base compartida (Neon) usa otros nombres (`postventa.historial`) y no debe migrarse con este archivo; su equivalente debe acordarse con el equipo antes de aplicarlo allí. La vista `postventa_datos_kpi` fija sus columnas al crearse y no depende de las nuevas; si se recreara después de esta migración, revertirla exigiría recrear antes la vista.
 
 ## Información para indicadores — HU-18
 

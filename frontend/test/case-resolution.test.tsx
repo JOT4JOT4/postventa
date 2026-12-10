@@ -21,7 +21,7 @@ describe('HU-04: cierre y consulta de reclamos', () => {
       .mockResolvedValueOnce(response(closedCase))
       .mockResolvedValueOnce(response(mockHistory));
 
-    render(<CaseManagement caseId={101} />);
+    render(<CaseManagement caseId={101} canManage />);
     await screen.findByRole('heading', { level: 1, name: 'Caso #101' });
 
     expect(screen.getByText(/El caso se encuentra en estado terminal/)).toBeInTheDocument();
@@ -46,7 +46,7 @@ describe('HU-04: cierre y consulta de reclamos', () => {
         }),
       ); // resolveCase POST
 
-    render(<CaseManagement caseId={101} />);
+    render(<CaseManagement caseId={101} canManage />);
     await screen.findByRole('heading', { level: 1, name: 'Caso #101' });
 
     const user = userEvent.setup();
