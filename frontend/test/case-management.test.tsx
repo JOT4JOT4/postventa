@@ -201,4 +201,86 @@ describe('HU-04: vista de gestión de reclamos (CaseManagement)', () => {
     await user.click(screen.getByRole('button', { name: 'Volver a solicitudes' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+    it('impide al Operador registrar una resolución en un caso cerrado', async () => {
+
+    fetchMock
+      .mockResolvedValueOnce(response({
+        ...mockCase,
+        status: 'Cerrado',
+        resolution: null,
+      }))
+      .mockResolvedValueOnce(response(mockHistory));
+
+    render(
+      <CaseManagement
+        caseId={101}
+        canManage={false}
+      />,
+    );
+
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Caso #101',
+    });
+
+    expect(
+      screen.getByText(
+        'Tu rol no permite registrar una resolución.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByLabelText(
+        'Texto de resolución final',
+      ),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Registrar resolución final',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('permite al Operador consultar una resolución existente', async () => {
+
+    fetchMock
+      .mockResolvedValueOnce(response({
+        ...mockCase,
+        status: 'Cerrado',
+        resolution: {
+          text: 'Solución entregada al cliente.',
+          resolvedAt: '2026-10-27T11:00:00Z',
+        },
+      }))
+      .mockResolvedValueOnce(response(mockHistory));
+
+    render(
+      <CaseManagement
+        caseId={101}
+        canManage={false}
+      />,
+    );
+
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Caso #101',
+    });
+
+    expect(
+      screen.getByText('Resolución registrada'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        'Solución entregada al cliente.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Registrar resolución final',
+      }),
+    ).not.toBeInTheDocument();
+  });
 });

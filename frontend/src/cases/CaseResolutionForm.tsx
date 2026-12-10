@@ -1,6 +1,14 @@
 import { useCaseManagement } from './use-case-management';
 type Management = ReturnType<typeof useCaseManagement>;
-export function CaseResolutionForm({ management }: { management: Management }) {
+interface Props {
+  management: Management;
+  canManage?: boolean;
+}
+
+export function CaseResolutionForm({
+  management,
+  canManage = false,
+}: Props) {
   const { caseDetail, busy, resolutionText, setResolutionText, registerResolution } = management;
   if (!caseDetail) return null;
   const isTerminal = caseDetail.status === 'Rechazado' || caseDetail.status === 'Cerrado';
@@ -22,6 +30,10 @@ export function CaseResolutionForm({ management }: { management: Management }) {
                   </div>
                   <p className="resolution-text">{caseDetail.resolution.text}</p>
                 </div>
+              ) : !canManage ? (
+                <p className="resolution-locked-note">
+                  Tu rol no permite registrar una resolución.
+                </p>
               ) : isTerminal ? (
                 <form
                   onSubmit={(e) => {
@@ -32,7 +44,7 @@ export function CaseResolutionForm({ management }: { management: Management }) {
                 >
                   <p className="section-desc">
                     El caso ha sido <strong>{caseDetail.status}</strong>. Registra la resolución final
-                    para dejar constancia del resultado de la atención.
+                    para dar por concluida la atención y alimentar el cálculo de tiempo medio de resolución (MTTR).
                   </p>
                   <div className="field-group">
                     <label htmlFor="resolution-text">Texto de resolución final</label>

@@ -9,7 +9,7 @@ export function CaseInformation({ caseDetail }: { caseDetail: CaseDetail }) {
               <div className="info-grid">
                 <div className="info-item">
                   <span className="info-label">Tipo de solicitud</span>
-                  <span className="info-value readonly-tag" title="Tipo seleccionado al registrar la solicitud">
+                  <span className="info-value readonly-tag" title="Lectura - HU-03 fuera del alcance">
                     {caseDetail.type ?? 'Sin tipo registrado'}
                   </span>
                   <small className="field-hint">Definido en el registro inicial</small>
