@@ -1,3 +1,5 @@
+import { authFetch } from '../auth/auth-api';
+
 export const REQUEST_TYPES = ['Reclamo', 'Cambio', 'Devolución', 'Reembolso'] as const;
 export type RequestType = typeof REQUEST_TYPES[number];
 
@@ -26,9 +28,8 @@ const apiUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').re
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/postventa/${path}`, {
+    response = await authFetch(`${apiUrl}/postventa/${path}`, {
       ...options,
-      credentials: 'include',
     });
   } catch {
     throw new Error('No se pudo conectar con el servidor. Verifica tu conexión e inténtalo nuevamente.');

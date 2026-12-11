@@ -11,7 +11,7 @@ import {
 
 import {
   ALL_USER_ROLES,
-  UserRole,
+  MANAGER_ROLES,
 } from '../auth/auth.types';
 
 import { AuthGuard } from '../auth/auth.guard';
@@ -37,7 +37,7 @@ export class ExchangeRegistrationController {
 
   @Post(':id/cambios')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(UserRole.Administrator, UserRole.Coordinator)
+  @Roles(...MANAGER_ROLES)
   create(
     @Param('id', PositiveIdPipe) caseId: number,
 

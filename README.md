@@ -6,8 +6,10 @@ El registro local consulta `venta → pedido → cliente` y `detalle_pedido → 
 
 ## Inicio local con Docker
 
-1. Copiar `.env.example` a `.env` en la raíz y definir `POSTGRES_PASSWORD` y
-   `SSO_JWT_SECRET` (secreto aleatorio de al menos 32 bytes compartido con el login).
+1. Define en el entorno privado de Compose `JWT_SECRET` (secreto de al menos 32
+   bytes compartido con RRHH) y `POSTVENTA_RRHH_MODULE_API_KEY`. Configura esta
+   última también en RRHH como `MODULE_API_KEYS.postventa`; no guardes valores
+   reales en plantillas ni en Git.
 2. Ejecutar `docker compose up --build -d`.
 3. Abrir `http://localhost:5173`. La API está en `http://localhost:3001`.
 4. Consultar una venta de demostración entre **10 y 19**, seleccionar productos, tipo y motivo, y registrar.
@@ -21,26 +23,31 @@ La secuencia también se ejecuta con el volumen existente. **No es necesario eje
 
 ## Acceso desde el login unificado
 
-Postventa no crea credenciales locales. El módulo de login debe emitir un JWT
-firmado con HS256 y abrir Postventa con `?sso_token=<JWT>`. El token debe incluir
-`sub` (identificador de usuario), `role` (`Administrador`, `Coordinador` u
-`Operador`) y `exp`; `name` o `preferred_username` son opcionales. Puede incluir
-`iss` y `aud`, que se validan cuando `SSO_JWT_ISSUER` y `SSO_JWT_AUDIENCE` están
-configurados. El login debe emitir tokens de corta duración.
+Postventa recibe el JWT HS256 del portal RRHH en `#token=<JWT>`, lo almacena en la
+sesión del navegador y elimina el fragmento inmediatamente. Toda llamada API usa
+`Authorization: Bearer <JWT>` y valida la sesión mediante `GET /auth/me`.
+Postventa verifica firma, `exp`, `iat`, `source: "db"` y que el `sub` entero
+positivo coincida con `employeeId`. No autoriza usando `role`/`roles` del token:
+consulta las asignaciones vigentes al endpoint interno de RRHH
+`GET /hr/modules/postventa/users`, que solo incluye empleados y cuentas activos.
+Esta consulta backend usa `X-Caller-Module: postventa` y una clave privada de
+módulo; no se expone al frontend.
 
-Postventa valida la firma y los claims en el backend, intercambia el token por
-una cookie de sesión `HttpOnly` y elimina el token de la URL. El login y Postventa
-deben compartir el secreto HMAC (`SSO_JWT_SECRET`, mínimo 32 bytes), configurado
-por separado en cada módulo y nunca expuesto al frontend. En Docker se define en
-el `.env` raíz. Para despliegues entre sitios distintos, servir por HTTPS y establecer
-`NODE_ENV=production` para usar la cookie segura `SameSite=None`.
+El backend de RRHH y Postventa deben tener el mismo `JWT_SECRET` de al menos 32
+bytes. Postventa además requiere `RRHH_API_URL` y `RRHH_MODULE_API_KEY`; configura
+la clave en RRHH dentro de `MODULE_API_KEYS` para `postventa` y la misma clave en
+el entorno privado del backend Postventa. En el Compose central estas variables
+son obligatorias. No copies secretos en README, `.env.example`, frontend ni Git.
+El token dura ocho horas; cuando vence o RRHH revoca el acceso, Postventa limpia
+la sesión local y muestra el enlace al portal `http://localhost:8081`. El usuario
+debe volver a RRHH e ingresar nuevamente al módulo.
 
-Los tres roles pueden consultar compras/casos y registrar solicitudes.
-`Coordinador` y `Administrador` también pueden modificar estados, descripciones,
-resoluciones y registrar devoluciones o reembolsos; `Operador` tiene acceso de
-solo lectura a la gestión de casos. Estas reglas se aplican en el backend además
-de ocultar los controles no permitidos en la interfaz. No hay administración de
-usuarios ni contraseñas en Postventa.
+Roles vigentes del módulo: `JEFE_POSTVENTA`, `ANALISTA_POSTVENTA` y
+`ASISTENTE_POSTVENTA`. Jefatura puede aprobar/rechazar/cerrar casos, registrar
+resoluciones y solicitar reembolsos; Analista puede derivar casos a revisión y
+realizar tareas operativas; Asistente puede consultar, registrar solicitudes y
+capturar devoluciones. Los cambios de producto quedan reservados a Jefatura.
+La visualización de informes está disponible para los tres roles.
 
 ## Datos iniciales locales
 
@@ -131,8 +138,8 @@ npm run test:docker:down
 
 ## Archivos de entorno y preparación
 
-- `.env.example`: contraseña local y puertos externos; copiar a `.env`, completar y no versionar.
-- `compose.yaml`: servicios de aplicación, base local persistente y publicación solo por loopback. No conecta con Neon.
+- `backend/.env.example` y `frontend/.env.example`: plantillas por servicio; completar copias privadas y no versionarlas.
+- `compose.yaml`: Compose central del ERP. Requiere los repositorios hermanos y los secretos `JWT_SECRET` y `POSTVENTA_RRHH_MODULE_API_KEY` en el entorno privado de Compose.
 - `compose.test.yaml`: servicios de prueba de backend/frontend y base exclusiva con almacenamiento temporal.
 - `backend/src/database/database-options.ts`: configuración común para servidor y migraciones; `DATABASE_SSL=false` para Docker local. El certificado se verifica cuando se activa SSL.
 - `backend/Dockerfile` y `frontend/Dockerfile`: target `app` para desarrollo y target `test` para verificación. Sus `.dockerignore` excluyen secretos y resultados locales.
@@ -173,7 +180,7 @@ La interfaz de Postventa utiliza la marca LesGo, cabecera roja con remate de blo
 
 ## Indicadores Power BI
 
-La pestaña `#/indicadores` permite a Coordinadores y Administradores insertar el informe mediante Power BI Embedded (App owns data). El endpoint autenticado `GET /powerbi/postventa/embed-config` usa un service principal en el backend para consultar el informe y generar un embed token de solo lectura; el secreto de cliente nunca se expone al frontend. Configurar `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID` en el entorno del backend (en Docker, en el `.env` de raíz). La aplicación de Microsoft Entra debe estar autorizada en el tenant de Power BI y tener acceso al workspace e informe; la configuración del tenant debe permitir que service principals usen las API de Power BI. Sin esa configuración la página presenta el error del servicio, no datos ficticios.
+La pestaña `#/indicadores` permite a Jefatura, Analista y Asistente consultar el informe mediante Power BI Embedded (App owns data). El endpoint autenticado `GET /powerbi/postventa/embed-config` usa un service principal en el backend para consultar el informe y generar un embed token de solo lectura; el secreto de cliente nunca se expone al frontend. Configurar `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID` en el entorno privado del backend. La aplicación de Microsoft Entra debe estar autorizada en el tenant de Power BI y tener acceso al workspace e informe; la configuración del tenant debe permitir que service principals usen las API de Power BI. Sin esa configuración la página presenta el error del servicio, no datos ficticios.
 
 ## Información para indicadores — HU-18
 

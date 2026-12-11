@@ -162,7 +162,7 @@ describe('HU-04: vista de gestión de reclamos (CaseManagement)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('El caso indicado no existe.');
   });
 
-  it('muestra los datos en solo lectura para Operador', async () => {
+  it('muestra los datos en solo lectura para Asistente', async () => {
     fetchMock
       .mockResolvedValueOnce(response(mockCase))
       .mockResolvedValueOnce(response(mockHistory));
@@ -201,7 +201,7 @@ describe('HU-04: vista de gestión de reclamos (CaseManagement)', () => {
     await user.click(screen.getByRole('button', { name: 'Volver a solicitudes' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
-    it('impide al Operador registrar una resolución en un caso cerrado', async () => {
+    it('impide al Asistente registrar una resolución en un caso cerrado', async () => {
 
     fetchMock
       .mockResolvedValueOnce(response({
@@ -242,7 +242,7 @@ describe('HU-04: vista de gestión de reclamos (CaseManagement)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('permite al Operador consultar una resolución existente', async () => {
+  it('permite al Asistente consultar una resolución existente', async () => {
 
     fetchMock
       .mockResolvedValueOnce(response({

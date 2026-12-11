@@ -24,4 +24,4 @@ La construcción predeterminada del Dockerfile termina en el target `app`. El ta
 
 La interfaz adopta la identidad LesGo de E-commerce y Compras. `index.html` establece título de Postventa y carga Fredoka y Plus Jakarta Sans desde Google Fonts; existe fallback a fuentes del sistema. `src/layout/` contiene la cabecera única y `src/styles/` la paleta y controles. Las rutas y contratos de los formularios permanecen en sus módulos funcionales.
 
-`src/modules/postventa/pages/IndicadoresPostventa.tsx` muestra Power BI Embedded para los roles Coordinador y Administrador. Obtiene configuración/token temporal del backend con la sesión actual; no usa credenciales Power BI en variables `VITE_*`.
+`src/modules/postventa/pages/IndicadoresPostventa.tsx` muestra Power BI Embedded a los usuarios con acceso vigente a Postventa. Obtiene configuración/token temporal del backend con bearer token; no usa credenciales Power BI en variables `VITE_*`.

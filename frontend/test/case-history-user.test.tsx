@@ -7,7 +7,7 @@ const history: CaseHistoryEntry[] = [
   { previousStatus: null, newStatus: 'Abierto', note: 'Registro inicial de solicitud',
     changedAt: '2026-10-25T10:00:00Z', userId: null, userName: null },
   { previousStatus: 'Abierto', newStatus: 'En revisión', note: null,
-    changedAt: '2026-10-26T10:00:00Z', userId: 'co-1', userName: 'Coordinación de prueba' },
+    changedAt: '2026-10-26T10:00:00Z', userId: '1', userName: 'Jefatura de prueba' },
   { previousStatus: 'En revisión', newStatus: 'Aprobado', note: 'Antecedentes válidos.',
     changedAt: '2026-10-27T10:00:00Z' },
 ];
@@ -18,7 +18,7 @@ describe('HU-15: historial con fecha y usuario', () => {
     const items = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(items).toHaveLength(3);
 
-    expect(within(items[1]).getByText('Registrado por: Coordinación de prueba')).toBeInTheDocument();
+    expect(within(items[1]).getByText('Registrado por: Jefatura de prueba')).toBeInTheDocument();
     expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-10-26T10:00:00Z');
     expect(within(items[1]).queryByText('Usuario no registrado')).not.toBeInTheDocument();
   });

@@ -14,10 +14,24 @@ import './case-management.css';
 interface CaseManagementProps {
   caseId: number;
   canManage?: boolean;
+  canApprove?: boolean;
+  canResolve?: boolean;
+  canManageReturns?: boolean;
+  canManageRefunds?: boolean;
+  canManageExchanges?: boolean;
   onBack?: () => void;
 }
 
-export function CaseManagement({ caseId, canManage = false, onBack }: CaseManagementProps) {
+export function CaseManagement({
+  caseId,
+  canManage = false,
+  canApprove = canManage,
+  canResolve = canManage,
+  canManageReturns = canManage,
+  canManageRefunds = canManage,
+  canManageExchanges = canManage,
+  onBack,
+}: CaseManagementProps) {
   const management = useCaseManagement(caseId);
 
   const {
@@ -108,11 +122,12 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
             <CaseStatusForm
               management={management}
               canManage={canManage}
+              canApprove={canApprove}
             />
 
             <CaseResolutionForm
               management={management}
-              canManage={canManage}
+              canManage={canResolve}
             />
 
             {actions.pendingNotice && (
@@ -136,7 +151,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                 key={`return-${caseDetail.id}`}
                 caseId={caseDetail.id}
                 status={caseDetail.status}
-                canManage={canManage}
+                canManage={canManageReturns}
                 stepNumber={actions.returnStepNumber}
                 requirement={
                   actions.returnRequirement === 'required'
@@ -153,7 +168,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                   key={`exchange-${caseDetail.id}-${caseDetail.status}`}
                   caseId={caseDetail.id}
                   status={caseDetail.status}
-                  canManage={canManage}
+                  canManage={canManageExchanges}
                   stepNumber="06"
                   requirement="required"
                 />
@@ -165,7 +180,7 @@ export function CaseManagement({ caseId, canManage = false, onBack }: CaseManage
                 key={caseDetail.id}
                 caseId={caseDetail.id}
                 status={caseDetail.status}
-                canManage={canManage}
+                canManage={canManageRefunds}
                 stepNumber={actions.refundStepNumber}
                 requirement={
                   actions.refundRequirement === 'required'

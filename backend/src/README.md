@@ -1,13 +1,13 @@
 # Aplicación
 
 - `main.ts`: `bootstrap(): Promise<void>` crea Nest, restringe CORS con
-  `FRONTEND_ORIGIN`, permite cookies, configura validación global y escucha `PORT`
-  (3000 por defecto).
+  `FRONTEND_ORIGIN`, configura validación global y escucha `PORT` (3000 por defecto).
 - `app.module.ts`: `AppModule` conecta TypeORM con PostgreSQL mediante variables
   `DATABASE_*` e importa autenticación, solicitudes, casos, reembolsos y
   devoluciones. No crea tablas automáticamente.
-- `auth/`: valida JWT HS256 emitidos por el login compartido, establece la cookie
-  de sesión y protege rutas por rol; requiere `SSO_JWT_SECRET`.
+- `auth/`: valida JWT HS256 emitidos por RRHH, consulta las asignaciones vigentes
+  del empleado y protege rutas por rol; requiere `JWT_SECRET`, `RRHH_API_URL` y
+  `RRHH_MODULE_API_KEY`.
 - `database/`: fuente de datos para las migraciones.
 - `requests/`: API y lógica de registro HU-01.
 

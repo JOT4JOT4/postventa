@@ -17,12 +17,11 @@ import { databaseSuite, openTestDatabase, closeTestDatabase } from '../requests/
 import { createSharedFixture } from '../requests/shared-schema.fixture';
 import { validInput } from '../requests/fixtures';
 
-// Cada cookie ficticia representa una sesión distinta; el AuthGuard real la lee.
-const users: Record<string, { id: string; name: string; role: UserRole }> = {
-  operator: { id: 'op-1', name: 'Operador de prueba', role: UserRole.Operator },
-  coordinator: { id: 'co-1', name: 'Coordinación de prueba', role: UserRole.Coordinator },
+const users: Record<string, { id: string; employeeId: number; username: string; name: string; role: UserRole }> = {
+  assistant: { id: '3', employeeId: 3, username: 'asistente', name: 'Asistente de prueba', role: UserRole.Assistant },
+  manager: { id: '1', employeeId: 1, username: 'jefatura', name: 'Jefatura de prueba', role: UserRole.ModuleAdministrator },
 };
-const session = (key: string) => `postventa_session=${key}`;
+const session = (key: string) => `Bearer ${key}`;
 
 databaseSuite('HU-15: historial con fecha y usuario en PostgreSQL', () => {
   let db: DataSource;
@@ -35,7 +34,7 @@ databaseSuite('HU-15: historial con fecha y usuario en PostgreSQL', () => {
     const module = await Test.createTestingModule({
       controllers: [RequestsController, CasesController],
       providers: [RequestsService, CasesService, AuthGuard, RolesGuard,
-        { provide: AuthService, useValue: { validateToken: (key: string) => ({ user: users[key], expiresAt: 4102444800 }) } },
+        { provide: AuthService, useValue: { authenticateToken: (key: string) => users[key.replace(/^test-/, '')] } },
         { provide: DataSource, useValue: db },
         { provide: PurchaseGateway, useValue: new DatabasePurchaseGateway(db) }],
     }).compile();
@@ -51,19 +50,19 @@ databaseSuite('HU-15: historial con fecha y usuario en PostgreSQL', () => {
 
   it('registra quién creó el caso y quién hizo cada cambio, con su fecha', async () => {
     const created = await request(app.getHttpServer()).post('/postventa/solicitudes')
-      .set('Cookie', session('operator')).send(validInput).expect(201);
+      .set('Authorization', session('test-assistant')).send(validInput).expect(201);
     const base = `/postventa/solicitudes/${created.body.id}`;
-    await request(app.getHttpServer()).patch(`${base}/estado`).set('Cookie', session('coordinator'))
+    await request(app.getHttpServer()).patch(`${base}/estado`).set('Authorization', session('test-manager'))
       .send({ status: 'En revisión' }).expect(200);
-    await request(app.getHttpServer()).patch(`${base}/estado`).set('Cookie', session('coordinator'))
+    await request(app.getHttpServer()).patch(`${base}/estado`).set('Authorization', session('test-manager'))
       .send({ status: 'Rechazado', note: 'Antecedentes insuficientes.' }).expect(200);
 
     const history = await request(app.getHttpServer()).get(`${base}/historial`)
-      .set('Cookie', session('operator')).expect(200);
+      .set('Authorization', session('test-assistant')).expect(200);
     expect(history.body).toMatchObject([
-      { previousStatus: null, newStatus: 'Abierto', userId: 'op-1', userName: 'Operador de prueba' },
-      { previousStatus: 'Abierto', newStatus: 'En revisión', userId: 'co-1', userName: 'Coordinación de prueba' },
-      { previousStatus: 'En revisión', newStatus: 'Rechazado', userId: 'co-1', userName: 'Coordinación de prueba' },
+      { previousStatus: null, newStatus: 'Abierto', userId: '3', userName: 'Asistente de prueba' },
+      { previousStatus: 'Abierto', newStatus: 'En revisión', userId: '1', userName: 'Jefatura de prueba' },
+      { previousStatus: 'En revisión', newStatus: 'Rechazado', userId: '1', userName: 'Jefatura de prueba' },
     ]);
     const dates = history.body.map((entry: { changedAt: string }) => new Date(entry.changedAt).getTime());
     expect(dates.every((value: number) => Number.isFinite(value))).toBe(true);
@@ -71,7 +70,7 @@ databaseSuite('HU-15: historial con fecha y usuario en PostgreSQL', () => {
 
     const stored = await db.query(`SELECT usuario_id, usuario_nombre FROM postventa_historial
       WHERE id_reclamo=$1 ORDER BY id_historial`, [created.body.id]);
-    expect(stored.map((row: { usuario_id: string }) => row.usuario_id)).toEqual(['op-1', 'co-1', 'co-1']);
+    expect(stored.map((row: { usuario_id: string }) => row.usuario_id)).toEqual(['3', '1', '1']);
   });
 
   it('conserva sin usuario los registros anteriores a HU-15', async () => {
@@ -80,7 +79,7 @@ databaseSuite('HU-15: historial con fecha y usuario en PostgreSQL', () => {
     await db.query(`INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo,nota)
       VALUES ($1,NULL,'Abierto','Registro previo')`, [row.id_reclamo]);
     const history = await request(app.getHttpServer()).get(`/postventa/solicitudes/${row.id_reclamo}/historial`)
-      .set('Cookie', session('operator')).expect(200);
+      .set('Authorization', session('test-assistant')).expect(200);
     expect(history.body).toEqual([expect.objectContaining({ userId: null, userName: null })]);
   });
 

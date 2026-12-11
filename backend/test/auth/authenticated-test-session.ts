@@ -7,9 +7,13 @@ export const authenticatedTestProviders = [
   {
     provide: AuthService,
     useValue: {
-      validateToken: () => ({
-        user: { id: 'test-admin', name: 'Administrador de prueba', role: UserRole.Administrator },
-        expiresAt: 4102444800,
+      authenticateToken: () => ({
+        id: '1',
+        employeeId: 1,
+        username: 'admin',
+        name: 'Jefatura de prueba',
+        roles: [UserRole.ModuleAdministrator],
+        role: UserRole.ModuleAdministrator,
       }),
     },
   },
@@ -17,7 +21,7 @@ export const authenticatedTestProviders = [
 
 export function installAuthenticatedTestSession(app: INestApplication): void {
   app.use((request: Request, _response: Response, next: NextFunction) => {
-    request.headers.cookie ??= 'postventa_session=test-admin-session';
+    request.headers.authorization ??= 'Bearer test-admin-session';
     next();
   });
 }

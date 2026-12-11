@@ -52,7 +52,7 @@ describe('HU-06: formulario de registro y consulta de devoluciones', () => {
     expect(screen.queryByRole('button', { name: 'Registrar devolución' })).not.toBeInTheDocument();
   });
 
-  it('mantiene la consulta disponible y bloquea el registro para Operador', async () => {
+  it('mantiene la consulta disponible y bloquea el registro para Asistente', async () => {
     fetchMock.mockResolvedValueOnce(response(data));
     render(<ReturnSection caseId={101} status="Aprobado" canManage={false} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Consultar devolución' }));

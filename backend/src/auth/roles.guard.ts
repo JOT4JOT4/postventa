@@ -16,7 +16,7 @@ export class RolesGuard implements CanActivate {
     if (!roles?.length) return true;
 
     const { user } = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (user && roles.includes(user.role)) return true;
+    if (user && roles.some(role => user.roles.includes(role))) return true;
     throw new ForbiddenException('Tu rol no tiene permiso para realizar esta operación.');
   }
 }

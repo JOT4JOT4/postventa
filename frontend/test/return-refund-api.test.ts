@@ -34,13 +34,14 @@ describe('Autenticación HTTP de devoluciones y reembolsos', () => {
     fetchMock.mockReset();
 
     vi.stubGlobal('fetch', fetchMock);
+    window.sessionStorage.setItem('rrhh_access_token', 'test-bearer');
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('envía credenciales al consultar devoluciones', async () => {
+  it('envía bearer token al consultar devoluciones', async () => {
 
     const data = {
       returns: [],
@@ -60,14 +61,15 @@ describe('Autenticación HTTP de devoluciones y reembolsos', () => {
         '/postventa/solicitudes/15/devoluciones',
       ),
       expect.objectContaining({
-        credentials: 'include',
+        headers: expect.any(Headers),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(result).toEqual(data);
   });
 
-  it('envía credenciales al registrar devoluciones', async () => {
+  it('envía bearer token al registrar devoluciones', async () => {
 
     const data = {
       id: 30,
@@ -91,18 +93,16 @@ describe('Autenticación HTTP de devoluciones y reembolsos', () => {
       ),
       expect.objectContaining({
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: expect.any(Headers),
         body: JSON.stringify(returnInput),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(result).toEqual(data);
   });
 
-  it('envía credenciales al consultar reembolsos', async () => {
+  it('envía bearer token al consultar reembolsos', async () => {
 
     fetchMock.mockResolvedValue({
       ok: true,
@@ -116,14 +116,15 @@ describe('Autenticación HTTP de devoluciones y reembolsos', () => {
         '/postventa/solicitudes/15/reembolsos',
       ),
       expect.objectContaining({
-        credentials: 'include',
+        headers: expect.any(Headers),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(result).toEqual([]);
   });
 
-  it('envía credenciales al registrar reembolsos', async () => {
+  it('envía bearer token al registrar reembolsos', async () => {
 
     const data = {
       id: 10,
@@ -147,15 +148,13 @@ describe('Autenticación HTTP de devoluciones y reembolsos', () => {
       ),
       expect.objectContaining({
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: expect.any(Headers),
         body: JSON.stringify({
           amount: '10000.00',
         }),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(result).toEqual(data);
   });

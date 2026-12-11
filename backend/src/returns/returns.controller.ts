@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { ALL_USER_ROLES, UserRole } from '../auth/auth.types';
+import { ALL_USER_ROLES } from '../auth/auth.types';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -20,7 +20,7 @@ export class ReturnsController {
 
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(UserRole.Administrator, UserRole.Coordinator)
+  @Roles(...ALL_USER_ROLES)
   create(@Param('id', PositiveIdPipe) id: number, @Body() input: CreateReturnDto) {
     return this.returns.create(id, input);
   }

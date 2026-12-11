@@ -1,6 +1,6 @@
-# Backend de Postventa — base local del Sprint 2
+# Backend de Postventa
 
-Aplicación NestJS con registro y clasificación, consulta de casos, evaluación por estados, historial básico y resolución. No implementa autenticación ni ejecuta cambios de producto, devoluciones de inventario o reembolsos financieros.
+Aplicación NestJS con SSO de RRHH, roles vigentes de Postventa, registro y clasificación, consulta de casos, evaluación por estados, historial y resolución. No ejecuta cambios de producto, devoluciones de inventario o reembolsos financieros.
 
 ## Organización y archivos
 
@@ -34,10 +34,16 @@ Fuera de Docker: `npm run build`, `npm run lint:check`, `npm test -- --runInBand
 
 `npm run lint` del backend conserva corrección automática; `lint:check` no modifica archivos. El comando de lint de la raíz utiliza la variante de comprobación.
 
-Esta aplicación debe permanecer en desarrollo local con datos ficticios mientras no se implemente la identidad y los permisos de su sprint.
+Para el contrato de SSO, los secretos requeridos y los permisos por rol, consulta «SSO de RRHH y roles» en este documento y la sección de inicio de sesión unificado del README raíz.
 
 ## Power BI Embedded
 
-`src/powerbi/` expone `GET /powerbi/postventa/embed-config` solo para Coordinador y Administrador. El modo App owns data usa credenciales de service principal configuradas en `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID`. El backend entrega al frontend únicamente el embed token de visualización y sus metadatos; nunca devuelve el client secret ni el access token de Microsoft Entra.
+`src/powerbi/` expone `GET /powerbi/postventa/embed-config` a los roles activos del módulo. El modo App owns data usa credenciales de service principal configuradas en `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID`. El backend entrega al frontend únicamente el embed token de visualización y sus metadatos; nunca devuelve el client secret ni el access token de Microsoft Entra.
+
+## SSO de RRHH y roles
+
+La API recibe `Authorization: Bearer <JWT>` emitido por RRHH. Valida HS256 con `JWT_SECRET`, `sub === employeeId`, `source === "db"`, `iat` y `exp`; la aplicación no autoriza según roles declarados por el token. `AuthGuard` consulta en cada solicitud `GET {RRHH_API_URL}/hr/modules/postventa/users` con `X-Caller-Module: postventa` y `X-Module-API-Key: {RRHH_MODULE_API_KEY}` para comprobar que la cuenta y el empleado continúan activos y cargar roles vigentes. RRHH requiere la misma clave privada en `MODULE_API_KEYS.postventa`. Ante indisponibilidad de RRHH, el acceso falla cerrado.
+
+Roles: `JEFE_POSTVENTA`, `ANALISTA_POSTVENTA`, `ASISTENTE_POSTVENTA`. Jefatura aprueba/rechaza/cierra, registra resoluciones, reembolsos y cambios de producto; Analista puede derivar casos a revisión; los tres roles pueden consultar, registrar solicitudes, capturar devoluciones y leer indicadores.
 
 La construcción predeterminada del Dockerfile termina en el target `app`. El target `test` se selecciona explícitamente desde `compose.test.yaml`; construir la aplicación directamente no ejecuta las pruebas en lugar del servicio.

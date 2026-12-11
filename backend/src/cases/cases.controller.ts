@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CaseListFilters, CaseListQueryPipe } from './case-list-query';
-import { ALL_USER_ROLES, UserRole } from '../auth/auth.types';
+import { ALL_USER_ROLES, MANAGER_ROLES, OPERATIONAL_ROLES } from '../auth/auth.types';
 import { AuthGuard, AuthenticatedRequest } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -39,7 +39,7 @@ export class CasesController {
 
   @Patch(':id/estado')
   @HttpCode(200)
-  @Roles(UserRole.Administrator, UserRole.Coordinator)
+  @Roles(...OPERATIONAL_ROLES)
   updateStatus(
     @Param('id', PositiveIdPipe) id: number,
     @Body() dto: UpdateCaseStatusDto,
@@ -49,7 +49,7 @@ export class CasesController {
   }
 
   @Post(':id/resolucion')
-  @Roles(UserRole.Administrator, UserRole.Coordinator)
+  @Roles(...MANAGER_ROLES)
   resolve(
     @Param('id', PositiveIdPipe) id: number,
     @Body() dto: ResolveCaseDto,
