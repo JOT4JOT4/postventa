@@ -1,31 +1,49 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AuthSession, UserRole } from './auth.types';
+import { AuthenticatedUser, JwtClaims, UserRole } from './auth.types';
 
 interface JwtHeader {
   alg?: unknown;
 }
 
-interface JwtClaims {
-  sub?: unknown;
-  name?: unknown;
-  preferred_username?: unknown;
-  role?: unknown;
-  exp?: unknown;
-  nbf?: unknown;
-  iss?: unknown;
-  aud?: unknown;
+interface RrhhModuleUser {
+  employeeId: number;
+  name: string;
+  roles: string[];
 }
 
 @Injectable()
 export class AuthService {
   constructor(private readonly config: ConfigService) {}
 
-  validateToken(token: string): AuthSession {
-    const secret = this.config.getOrThrow<string>('SSO_JWT_SECRET');
+  async authenticateToken(token: string): Promise<AuthenticatedUser> {
+    const claims = this.validateToken(token);
+    const employeeId = claims.employeeId as number;
+    const username = claims.username as string;
+    const currentUser = await this.getCurrentModuleUser(employeeId);
+    if (currentUser.roles.length === 0) {
+      throw new UnauthorizedException('El empleado no tiene acceso activo al módulo de Postventa.');
+    }
+
+    return {
+      id: String(employeeId),
+      employeeId,
+      username,
+      name: currentUser.name,
+      roles: currentUser.roles,
+      role: this.primaryRole(currentUser.roles),
+    };
+  }
+
+  validateToken(token: string): JwtClaims {
+    const secret = this.config.getOrThrow<string>('JWT_SECRET');
     if (Buffer.byteLength(secret, 'utf8') < 32) {
-      throw new Error('SSO_JWT_SECRET debe contener al menos 32 bytes.');
+      throw new ServiceUnavailableException('La autenticación de Postventa no está configurada correctamente.');
     }
 
     const parts = token.split('.');
@@ -53,49 +71,88 @@ export class AuthService {
 
     const now = Math.floor(Date.now() / 1000);
     if (
-      typeof claims.sub !== 'string' ||
-      !claims.sub.trim() ||
-      claims.sub.length > 255 ||
+      typeof claims.sub !== 'number' ||
+      !Number.isSafeInteger(claims.sub) ||
+      claims.sub < 1 ||
+      typeof claims.employeeId !== 'number' ||
+      !Number.isSafeInteger(claims.employeeId) ||
+      claims.employeeId < 1 ||
+      claims.sub !== claims.employeeId ||
+      typeof claims.username !== 'string' ||
+      !claims.username.trim() ||
+      claims.username.length > 255 ||
+      claims.source !== 'db' ||
+      typeof claims.iat !== 'number' ||
+      !Number.isSafeInteger(claims.iat) ||
+      claims.iat > now ||
       typeof claims.exp !== 'number' ||
-      !Number.isFinite(claims.exp) ||
+      !Number.isSafeInteger(claims.exp) ||
       claims.exp <= now ||
-      (claims.nbf !== undefined &&
-        (typeof claims.nbf !== 'number' || !Number.isFinite(claims.nbf) || claims.nbf > now))
+      claims.exp <= claims.iat ||
+      claims.exp - claims.iat > 8 * 60 * 60
     ) {
       throw new UnauthorizedException('La sesión no es válida o ha expirado.');
     }
 
-    const issuer = this.config.get<string>('SSO_JWT_ISSUER');
-    const audience = this.config.get<string>('SSO_JWT_AUDIENCE');
-    const audienceMatches = audience !== undefined && (
-      typeof claims.aud === 'string'
-        ? claims.aud === audience
-        : Array.isArray(claims.aud) && claims.aud.includes(audience)
-    );
-    const role = Object.values(UserRole).find((candidate) => candidate === claims.role);
-    if (
-      (issuer && claims.iss !== issuer) ||
-      (audience && !audienceMatches) ||
-      !role
-    ) {
-      throw new UnauthorizedException('La sesión no es válida.');
+    return claims;
+  }
+
+  private async getCurrentModuleUser(employeeId: number): Promise<{ name: string; roles: UserRole[] }> {
+    const baseUrl = this.config.get<string>('RRHH_API_URL')?.replace(/\/+$/, '');
+    const moduleApiKey = this.config.get<string>('RRHH_MODULE_API_KEY');
+    if (!baseUrl || !moduleApiKey) {
+      throw new ServiceUnavailableException('La validación de roles vigentes con RRHH no está configurada.');
     }
 
-    const name =
-      typeof claims.name === 'string'
-        ? claims.name
-        : typeof claims.preferred_username === 'string'
-          ? claims.preferred_username
-          : claims.sub;
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl}/hr/modules/postventa/users`, {
+        headers: {
+          'X-Caller-Module': 'postventa',
+          'X-Module-API-Key': moduleApiKey,
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      throw new ServiceUnavailableException('No fue posible validar el acceso vigente con RRHH.');
+    }
+    if (!response.ok) {
+      throw new ServiceUnavailableException('RRHH no pudo validar el acceso vigente de Postventa.');
+    }
+
+    let users: unknown;
+    try {
+      users = await response.json();
+    } catch {
+      throw new ServiceUnavailableException('RRHH devolvió una respuesta inválida al validar Postventa.');
+    }
+    if (!Array.isArray(users)) {
+      throw new ServiceUnavailableException('RRHH devolvió una respuesta inválida al validar Postventa.');
+    }
+
+    const currentUser = users.find((user: unknown): user is RrhhModuleUser =>
+      typeof user === 'object'
+      && user !== null
+      && 'employeeId' in user
+      && user.employeeId === employeeId
+      && 'name' in user
+      && typeof user.name === 'string'
+      && 'roles' in user
+      && Array.isArray(user.roles)
+      && user.roles.every(role => typeof role === 'string'));
+    if (!currentUser) {
+      throw new UnauthorizedException('El empleado no tiene una cuenta activa ni roles vigentes en Postventa.');
+    }
 
     return {
-      user: {
-        id: claims.sub,
-        name: name.slice(0, 255),
-        role,
-      },
-      expiresAt: claims.exp,
+      name: currentUser.name,
+      roles: Object.values(UserRole).filter(role => currentUser.roles.includes(role)),
     };
+  }
+
+  private primaryRole(roles: UserRole[]): UserRole {
+    return [UserRole.ModuleAdministrator, UserRole.Analyst, UserRole.Assistant]
+      .find(role => roles.includes(role))!;
   }
 
   private decodeJson<T>(segment: string): T | null {

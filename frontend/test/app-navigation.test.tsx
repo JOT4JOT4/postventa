@@ -15,12 +15,19 @@ const detail = (id: number): CaseDetail => ({
 
 const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 
-let userRole: 'Administrador' | 'Coordinador' | 'Operador' = 'Administrador';
+let userRole: 'JEFE_POSTVENTA' | 'ANALISTA_POSTVENTA' | 'ASISTENTE_POSTVENTA' = 'JEFE_POSTVENTA';
 const fetchMock = vi.fn(async (url: string, _options?: RequestInit) => {
   void _options;
   const path = new URL(url).pathname;
-  if (path === '/auth/me' || path === '/auth/session') {
-    return response({ id: 'user-123', name: 'Usuario de prueba', role: userRole });
+  if (path === '/auth/me') {
+    return response({
+      id: '1',
+      employeeId: 1,
+      username: 'admin',
+      name: 'Usuario de prueba',
+      role: userRole,
+      roles: [userRole],
+    });
   }
   if (path === '/postventa/solicitudes') return response(summaries);
   const historyMatch = /^\/postventa\/solicitudes\/(\d+)\/historial$/.exec(path);
@@ -38,7 +45,8 @@ function openAt(url: string) {
 }
 
 beforeEach(() => {
-  userRole = 'Administrador';
+  userRole = 'JEFE_POSTVENTA';
+  window.sessionStorage.setItem('rrhh_access_token', 'valid-test-token');
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockClear();
 });
@@ -60,11 +68,11 @@ describe('HU-12: navegación por hash (App)', () => {
     expect(screen.getByRole('link', { name: 'Indicadores' })).toHaveAttribute('href', '#/indicadores');
   });
 
-  it('oculta Indicadores del Operador', async () => {
-    userRole = 'Operador';
+  it('muestra Indicadores a Asistente cuando RRHH confirma el rol', async () => {
+    userRole = 'ASISTENTE_POSTVENTA';
     openAt('/');
     await screen.findByRole('heading', { level: 1, name: 'Registrar solicitud' });
-    expect(screen.queryByRole('link', { name: 'Indicadores' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Indicadores' })).toBeInTheDocument();
   });
 
   it('abre Indicadores para roles permitidos', async () => {
@@ -77,15 +85,15 @@ describe('HU-12: navegación por hash (App)', () => {
     expect(screen.getByRole('link', { name: 'Indicadores' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('bloquea el acceso directo a Indicadores al Operador', async () => {
-    userRole = 'Operador';
+  it('permite a Asistente abrir Indicadores directamente', async () => {
+    userRole = 'ASISTENTE_POSTVENTA';
     openAt('/#/indicadores');
     expect(await screen.findByRole(
       'heading',
-      { level: 1, name: 'Acceso restringido' },
+      { level: 1, name: 'Indicadores de Postventa' },
       { timeout: 10000 },
     )).toBeInTheDocument();
-    await waitFor(() => expect(requestedPaths()).not.toContain('/powerbi/postventa/embed-config'));
+    expect(requestedPaths()).toContain('/powerbi/postventa/embed-config');
   });
 
   it('muestra el listado en #/casos, abre el detalle y vuelve al listado', async () => {
@@ -119,13 +127,16 @@ describe('HU-12: navegación por hash (App)', () => {
     expect(window.location.hash).toBe('#/casos/5');
   });
 
-  it('consume el token firmado del enlace y lo elimina de la URL', async () => {
-    openAt('/?sso_token=token-de-prueba#/casos');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Casos de Postventa' })).toBeInTheDocument();
+  it('consume el JWT del fragmento y lo elimina de la URL', async () => {
+    window.sessionStorage.removeItem('rrhh_access_token');
+    openAt('/#token=token-de-prueba');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registrar solicitud' })).toBeInTheDocument();
     expect(window.location.search).toBe('');
-    const sessionCall = fetchMock.mock.calls.find(([url]) => new URL(url).pathname === '/auth/session');
-    expect(sessionCall).toBeDefined();
-    expect(JSON.parse(sessionCall![1]?.body as string)).toEqual({ token: 'token-de-prueba' });
+    expect(window.location.hash).toBe('');
+    expect(window.sessionStorage.getItem('rrhh_access_token')).toBe('token-de-prueba');
+    const meCall = fetchMock.mock.calls.find(([url]) => new URL(url).pathname === '/auth/me');
+    expect(meCall?.[1]?.headers).toBeInstanceOf(Headers);
+    expect((meCall?.[1]?.headers as Headers).get('Authorization')).toBe('Bearer token-de-prueba');
   });
 
   it.each(['/#/casos/abc', '/#/casos/0', '/#/casos/2147483648', '/#/otra'])(

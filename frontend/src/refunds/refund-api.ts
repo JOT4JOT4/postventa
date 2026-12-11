@@ -1,3 +1,5 @@
+import { authFetch } from '../auth/auth-api';
+
 export interface Refund {
   id: number;
   caseId: number;
@@ -13,11 +15,10 @@ const apiUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').re
 async function request<T>(caseId: number, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(
+    response = await authFetch(
       `${apiUrl}/postventa/solicitudes/${caseId}/reembolsos`,
       {
         ...options,
-        credentials: 'include',
       },
     );
   } catch {

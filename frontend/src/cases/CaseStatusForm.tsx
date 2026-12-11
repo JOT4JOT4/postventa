@@ -4,10 +4,12 @@ import { CaseStatusValue, STATUS_TRANSITIONS } from './case-api';
 interface Props {
   management: Management;
   canManage?: boolean;
+  canApprove?: boolean;
 }
 export function CaseStatusForm({
   management,
   canManage = false,
+  canApprove = canManage,
 }: Props) {
   const { caseDetail, busy, description, setDescription, selectedStatus, setSelectedStatus,
     statusNote, setStatusNote, saveStatusAndDetails } = management;
@@ -15,8 +17,11 @@ export function CaseStatusForm({
   const currentStatus = caseDetail.status;
   const isTerminal = currentStatus === 'Rechazado' || currentStatus === 'Cerrado';
   const allowedNextStatuses = STATUS_TRANSITIONS[currentStatus] ?? [];
+  const allowedByRole = canApprove
+    ? allowedNextStatuses
+    : allowedNextStatuses.filter(status => status === 'En revisión');
   const statusOptions: CaseStatusValue[] = Array.from(
-    new Set([currentStatus, ...allowedNextStatuses]),
+    new Set([currentStatus, ...allowedByRole]),
   );
   return <>
             {/* 2. Descripción / Detalle del reclamo */}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { models } from 'powerbi-client';
 import { PowerBIEmbed } from 'powerbi-client-react';
+import { authFetch } from '../../../auth/auth-api';
 import './indicadores-postventa.css';
 
 interface EmbedConfig {
@@ -20,8 +21,7 @@ const apiUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').re
 async function loadEmbedConfig(signal: AbortSignal): Promise<EmbedConfig> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/powerbi/postventa/embed-config`, {
-      credentials: 'include',
+    response = await authFetch(`${apiUrl}/powerbi/postventa/embed-config`, {
       signal,
     });
   } catch {
@@ -73,7 +73,7 @@ export function IndicadoresPostventa({ canView }: Props) {
       <main id="main-content" tabIndex={-1} className="postventa-page">
         <section className="indicators-message" role="alert">
           <h1>Acceso restringido</h1>
-          <p>Los indicadores están disponibles para Coordinadores y Administradores.</p>
+          <p>Se requiere acceso activo al módulo de Postventa.</p>
         </section>
       </main>
     );

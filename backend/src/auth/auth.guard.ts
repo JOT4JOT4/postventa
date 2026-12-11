@@ -11,25 +11,18 @@ export interface AuthenticatedRequest extends Request {
 export class AuthGuard implements CanActivate {
   constructor(private readonly auth: AuthService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = this.readSessionCookie(request.headers.cookie);
+    const token = this.readBearerToken(request.headers.authorization);
     if (!token) {
-      throw new UnauthorizedException('Inicia sesión desde el módulo principal para acceder a Postventa.');
+      throw new UnauthorizedException('Inicia sesión desde el portal de RRHH para acceder a Postventa.');
     }
-    request.user = this.auth.validateToken(token).user;
+    request.user = await this.auth.authenticateToken(token);
     return true;
   }
 
-  private readSessionCookie(cookieHeader?: string): string | null {
-    const prefix = 'postventa_session=';
-    const cookie = cookieHeader?.split(';').map((part) => part.trim())
-      .find((part) => part.startsWith(prefix));
-    if (!cookie) return null;
-    try {
-      return decodeURIComponent(cookie.slice(prefix.length));
-    } catch {
-      return null;
-    }
+  private readBearerToken(header?: string): string | null {
+    const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header ?? '');
+    return match?.[1] ?? null;
   }
 }

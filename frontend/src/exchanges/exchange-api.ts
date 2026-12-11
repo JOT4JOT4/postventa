@@ -1,3 +1,5 @@
+import { authFetch } from '../auth/auth-api';
+
 export interface WarehouseStock {
   warehouseId: number;
   warehouseName: string;
@@ -26,10 +28,9 @@ export async function getProductAvailability(
   let response: Response;
 
   try {
-    response = await fetch(
+    response = await authFetch(
       `${apiUrl}/postventa/productos/${productId}/disponibilidad`,
       {
-        credentials: 'include',
       },
     );
   } catch {
@@ -96,11 +97,10 @@ async function exchangeRequest<T>(
   let response: Response;
 
   try {
-    response = await fetch(
+    response = await authFetch(
       `${apiUrl}/postventa/casos/${caseId}/cambios`,
       {
         ...options,
-        credentials: 'include',
       },
     );
 

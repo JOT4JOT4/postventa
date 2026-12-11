@@ -10,7 +10,14 @@ import { RequestsService } from '../../src/requests/requests.service';
 import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
 import { validInput } from '../requests/fixtures';
 
-const sessionUser = { id: 'test-admin', name: 'Administrador de prueba', role: 'Administrador' };
+const sessionUser = {
+  id: '1',
+  employeeId: 1,
+  username: 'admin',
+  name: 'Jefatura de prueba',
+  roles: ['JEFE_POSTVENTA'],
+  role: 'JEFE_POSTVENTA',
+};
 
 describe('HU-15: el usuario del historial proviene de la sesión', () => {
   let app: INestApplication;
@@ -73,7 +80,7 @@ describe('HU-15: el usuario del historial proviene de la sesión', () => {
       { previousStatus: null, newStatus: 'Abierto', note: null, changedAt: '2026-10-25T10:00:00.000Z',
         userId: null, userName: null },
       { previousStatus: 'Abierto', newStatus: 'En revisión', note: null, changedAt: '2026-10-26T10:00:00.000Z',
-        userId: 'test-admin', userName: 'Administrador de prueba' },
+        userId: '1', userName: 'Jefatura de prueba' },
     ];
     cases.getHistory.mockResolvedValue(history);
     const res = await request(app.getHttpServer()).get('/postventa/solicitudes/1/historial').expect(200);

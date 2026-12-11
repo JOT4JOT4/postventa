@@ -11,12 +11,16 @@ import { authenticatedTestProviders, installAuthenticatedTestSession } from '../
 
 const service = { findAll: jest.fn() };
 
-const operatorSession: Provider = {
+const assistantSession: Provider = {
   provide: AuthService,
   useValue: {
-    validateToken: () => ({
-      user: { id: 'test-operator', name: 'Operador de prueba', role: UserRole.Operator },
-      expiresAt: 4102444800,
+    authenticateToken: () => ({
+      id: '3',
+      employeeId: 3,
+      username: 'asistente',
+      name: 'Asistente de prueba',
+      roles: [UserRole.Assistant],
+      role: UserRole.Assistant,
     }),
   },
 };
@@ -81,10 +85,10 @@ describe('HU-13: búsqueda y filtros en GET /postventa/solicitudes', () => {
 describe('HU-13: permisos del listado filtrado', () => {
   let app: INestApplication;
 
-  beforeAll(async () => { app = await createApp([operatorSession]); });
+  beforeAll(async () => { app = await createApp([assistantSession]); });
   afterAll(async () => app.close());
 
-  it('Operador mantiene acceso de lectura al listado con filtros', async () => {
+  it('Asistente mantiene acceso de lectura al listado con filtros', async () => {
     service.findAll.mockResolvedValue([]);
     await request(app.getHttpServer()).get('/postventa/solicitudes')
       .query({ type: 'Reclamo', status: 'Abierto' }).expect(200);

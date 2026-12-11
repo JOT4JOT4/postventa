@@ -38,13 +38,14 @@ describe('HU-08: autenticación del cliente HTTP de cambios', () => {
     fetchMock.mockReset();
 
     vi.stubGlobal('fetch', fetchMock);
+    window.sessionStorage.setItem('rrhh_access_token', 'test-bearer');
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('envía las credenciales al consultar cambios', async () => {
+  it('envía bearer token al consultar cambios', async () => {
 
     fetchMock.mockResolvedValue({
       ok: true,
@@ -60,9 +61,10 @@ describe('HU-08: autenticación del cliente HTTP de cambios', () => {
         '/postventa/casos/15/cambios',
       ),
       expect.objectContaining({
-        credentials: 'include',
+        headers: expect.any(Headers),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(
       fetchMock.mock.calls[0][1].method ?? 'GET',
@@ -71,7 +73,7 @@ describe('HU-08: autenticación del cliente HTTP de cambios', () => {
     expect(result).toEqual([exchange]);
   });
 
-  it('envía las credenciales y conserva el contrato POST al registrar cambios', async () => {
+  it('envía bearer token y conserva el contrato POST al registrar cambios', async () => {
 
     fetchMock.mockResolvedValue({
       ok: true,
@@ -88,13 +90,11 @@ describe('HU-08: autenticación del cliente HTTP de cambios', () => {
       ),
       expect.objectContaining({
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: expect.any(Headers),
         body: JSON.stringify(input),
       }),
     );
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get('Authorization')).toBe('Bearer test-bearer');
 
     expect(result).toEqual(exchange);
   });

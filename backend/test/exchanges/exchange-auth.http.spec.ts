@@ -15,7 +15,6 @@ import { AuthGuard } from '../../src/auth/auth.guard';
 import { RolesGuard } from '../../src/auth/roles.guard';
 
 import {
-  ALL_USER_ROLES,
   UserRole,
 } from '../../src/auth/auth.types';
 
@@ -32,7 +31,7 @@ import {
 
 const SECRET = 'exchange-test-secret-at-least-thirty-two-bytes';
 
-function signToken(role: UserRole): string {
+function signToken(employeeId: number): string {
 
   const header = Buffer.from(
     JSON.stringify({
@@ -43,10 +42,14 @@ function signToken(role: UserRole): string {
 
   const payload = Buffer.from(
     JSON.stringify({
-      sub: 'exchange-test-user',
-      name: 'Usuario de prueba',
-      role,
-      exp: Math.floor(Date.now() / 1000) + 300,
+      sub: employeeId,
+      employeeId,
+      username: `empleado${employeeId}`,
+      role: 'no-autoritativo',
+      roles: ['ROL_FORJADO'],
+      source: 'db',
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
     }),
   ).toString('base64url');
 
@@ -100,15 +103,19 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
 
   const config = {
     getOrThrow: (key: string) => {
-      if (key === 'SSO_JWT_SECRET') {
+      if (key === 'JWT_SECRET') {
         return SECRET;
       }
 
       throw new Error(`Missing config ${key}`);
     },
 
-    get: () => undefined,
+    get: (key: string) => ({
+      RRHH_API_URL: 'http://rrhh.test',
+      RRHH_MODULE_API_KEY: 'test-module-api-key'.repeat(5),
+    })[key],
   };
+  let directoryFetch: jest.SpyInstance;
 
   beforeAll(async () => {
 
@@ -156,37 +163,20 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    directoryFetch = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify([
+      { employeeId: 1, name: 'Jefatura', roles: [UserRole.ModuleAdministrator] },
+      { employeeId: 2, name: 'Analista', roles: [UserRole.Analyst] },
+      { employeeId: 3, name: 'Asistente', roles: [UserRole.Assistant] },
+    ]), { status: 200 }));
   });
+
+  afterEach(() => directoryFetch.mockRestore());
 
   afterAll(async () => {
     await app.close();
   });
 
-  async function createSession(
-    role: UserRole,
-  ): Promise<string> {
-
-    const response = await request(app.getHttpServer())
-      .post('/auth/session')
-      .send({
-        token: signToken(role),
-      })
-      .expect(200);
-
-    const setCookie = response.headers['set-cookie'];
-
-    const cookie = Array.isArray(setCookie)
-      ? setCookie[0]
-      : setCookie;
-
-    if (!cookie) {
-      throw new Error(
-        'No se emitió la cookie de sesión.',
-      );
-    }
-
-    return cookie.split(';')[0];
-  }
+  const createSession = (employeeId: number) => signToken(employeeId);
 
   const routes = [
     {
@@ -245,10 +235,7 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
     async ({ method, path }) => {
 
       await callRoute(method, path)
-        .set(
-          'Cookie',
-          'postventa_session=token-invalido',
-        )
+        .set('Authorization', 'Bearer token-invalido')
         .expect(401);
 
       expectNoServiceCalls();
@@ -257,15 +244,19 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
 
   // 3. Consulta de disponibilidad por rol.
 
-  it.each(ALL_USER_ROLES)(
+  it.each([
+    [1, UserRole.ModuleAdministrator],
+    [2, UserRole.Analyst],
+    [3, UserRole.Assistant],
+  ])(
     'permite consultar disponibilidad a %s',
-    async (role) => {
+    async (employeeId) => {
 
-      const cookie = await createSession(role);
+      const token = createSession(employeeId as number);
 
       const response = await request(app.getHttpServer())
         .get('/postventa/productos/1/disponibilidad')
-        .set('Cookie', cookie)
+        .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
       expect(response.body).toEqual(product);
@@ -277,15 +268,19 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
 
   // 4. Consulta de cambios por rol.
 
-  it.each(ALL_USER_ROLES)(
+  it.each([
+    [1, UserRole.ModuleAdministrator],
+    [2, UserRole.Analyst],
+    [3, UserRole.Assistant],
+  ])(
     'permite consultar cambios a %s',
-    async (role) => {
+    async (employeeId) => {
 
-      const cookie = await createSession(role);
+      const token = createSession(employeeId as number);
 
       const response = await request(app.getHttpServer())
         .get('/postventa/casos/15/cambios')
-        .set('Cookie', cookie)
+        .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
       expect(response.body).toEqual([exchange]);
@@ -301,17 +296,16 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
   // 5. Registro por roles autorizados.
 
   it.each([
-    UserRole.Administrator,
-    UserRole.Coordinator,
+    [1, UserRole.ModuleAdministrator],
   ])(
     'permite registrar cambios a %s',
-    async (role) => {
+    async (employeeId) => {
 
-      const cookie = await createSession(role);
+      const token = createSession(employeeId as number);
 
       const response = await request(app.getHttpServer())
         .post('/postventa/casos/15/cambios')
-        .set('Cookie', cookie)
+        .set('Authorization', `Bearer ${token}`)
         .send(input)
         .expect(201);
 
@@ -328,17 +322,15 @@ describe('HU-08 / HU-09: autenticación y permisos', () => {
     },
   );
 
-  // 6. Registro rechazado para Operador.
+  // 6. Registro rechazado para Asistente.
 
-  it('impide al Operador registrar cambios', async () => {
+  it('impide al Asistente registrar cambios', async () => {
 
-    const cookie = await createSession(
-      UserRole.Operator,
-    );
+    const token = createSession(3);
 
     await request(app.getHttpServer())
       .post('/postventa/casos/15/cambios')
-      .set('Cookie', cookie)
+      .set('Authorization', `Bearer ${token}`)
       .send(input)
       .expect(403);
 

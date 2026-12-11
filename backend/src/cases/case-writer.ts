@@ -1,11 +1,12 @@
 import {
-  BadRequestException, ConflictException, HttpException, NotFoundException, ServiceUnavailableException,
+  BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { RequestEntity } from '../requests/request.entity';
 import { CaseHistoryEntity } from './case-history.entity';
 import { CaseResolutionEntity } from './case-resolution.entity';
+import { MANAGER_ROLES, UserRole } from '../auth/auth.types';
 import { CaseStatus, TERMINAL_STATUSES } from './case.types';
 import { UpdateCaseStatusDto } from './update-case-status.dto';
 import { ResolveCaseDto } from './resolve-case.dto';
@@ -29,6 +30,13 @@ export class CaseWriter {
       return await this.db.transaction(async manager => {
         const row = await this.lockCase(manager, id);
         const previous = row.status as CaseStatus;
+        if (
+          user?.roles?.includes(UserRole.Analyst)
+          && !user.roles.some(role => MANAGER_ROLES.includes(role))
+          && dto.status !== CaseStatus.InReview
+        ) {
+          throw new ForbiddenException('El rol Analista puede derivar casos a revisión, pero no aprobar, rechazar ni cerrar.');
+        }
         validateCaseUpdate(previous, dto.status, dto.note);
         row.status = dto.status;
         if (dto.description !== undefined) row.description = dto.description;

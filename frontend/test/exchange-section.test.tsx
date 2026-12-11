@@ -658,7 +658,7 @@ describe('HU-08 / HU-09: formulario de cambios', () => {
       .not.toHaveBeenCalled();
   });
 
-  it('permite al Operador consultar stock sin mostrar el formulario de registro', async () => {
+  it('permite al Asistente consultar stock sin mostrar el formulario de registro', async () => {
 
     const user = userEvent.setup();
 
@@ -712,7 +712,7 @@ describe('HU-08 / HU-09: formulario de cambios', () => {
       .not.toHaveBeenCalled();
   });
 
-  it('permite al Operador consultar un cambio y su evidencia de despacho', async () => {
+  it('permite al Asistente consultar un cambio y su evidencia de despacho', async () => {
 
     vi.mocked(listExchanges)
       .mockResolvedValue([{

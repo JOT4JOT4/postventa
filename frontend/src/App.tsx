@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { AuthenticatedUser, closeSession, initializeSession } from './auth/auth-api';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CaseList } from './cases/CaseList';
 import { CaseManagement } from './cases/CaseManagement';
 import { RegistrationForm } from './requests/RegistrationForm';
 import { ModuleHeader } from './layout/ModuleHeader';
+import { captureLaunchToken, closeSession, initializeSession, roleLabel, RRHH_PORTAL_URL, UserRole } from './auth/auth-api';
+import type { AuthenticatedUser } from './auth/auth-api';
 
 const IndicadoresPostventa = lazy(() => import('./modules/postventa/pages/IndicadoresPostventa'));
 
@@ -34,6 +35,7 @@ function parseRoute(hash: string): Route {
 
 /** Convierte los enlaces anteriores `?caseId=N` (HU-04) en la ruta `#/casos/N`. */
 function initialRoute(): Route {
+  if (captureLaunchToken()) return { name: 'registration' };
   const url = new URL(window.location.href);
   const legacyId = parseCaseId(url.searchParams.get('caseId') ?? '');
   if (legacyId !== null) {
@@ -53,8 +55,6 @@ function App() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const sessionPromise = useRef<Promise<AuthenticatedUser> | null>(null);
-
   useEffect(() => {
     const onHashChange = () => setRoute(parseRoute(window.location.hash));
     window.addEventListener('hashchange', onHashChange);
@@ -63,8 +63,7 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    sessionPromise.current ??= initializeSession();
-    void sessionPromise.current.then(
+    void initializeSession().then(
       (authenticatedUser) => {
         if (active) {
           setUser(authenticatedUser);
@@ -83,14 +82,19 @@ function App() {
     };
   }, []);
 
-  const logout = async () => {
-    try {
-      await closeSession();
+  useEffect(() => {
+    const onUnauthorized = () => {
       setUser(null);
-      setAuthError('Sesión cerrada. Inicia sesión desde el módulo principal para volver a entrar.');
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'No fue posible cerrar la sesión.');
-    }
+      setAuthError('Tu sesión de RRHH venció o ya no tiene acceso activo a Postventa.');
+    };
+    window.addEventListener('postventa:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('postventa:unauthorized', onUnauthorized);
+  }, []);
+
+  const logout = () => {
+    closeSession();
+    setUser(null);
+    setAuthError('Sesión cerrada. Inicia sesión en RRHH y vuelve a seleccionar Postventa.');
   };
 
   if (authLoading) {
@@ -108,14 +112,18 @@ function App() {
         <ModuleHeader activeSection={null} />
         <section className="mx-auto max-w-xl px-6 py-12 text-center" role="alert">
           <h1 className="mb-3 text-2xl font-bold">Acceso a Postventa</h1>
-          <p>{authError ?? 'Inicia sesión desde el módulo principal y vuelve a entrar mediante el enlace de Postventa.'}</p>
-          {authError && <p className="mt-3">Inicia sesión desde el módulo principal y vuelve a entrar mediante el enlace de Postventa.</p>}
+          <p>{authError ?? 'Tu sesión no está disponible. Inicia sesión en el portal de RRHH y vuelve a seleccionar Postventa.'}</p>
+          <a className="case-link mt-4 inline-block" href={RRHH_PORTAL_URL}>
+            Ir al portal de RRHH
+          </a>
         </section>
       </main>
     );
   }
 
-  const canViewIndicators = user.role === 'Administrador' || user.role === 'Coordinador';
+  const isModuleManager = user.roles.includes(UserRole.ModuleAdministrator);
+  const isAnalyst = user.roles.includes(UserRole.Analyst);
+  const canViewIndicators = true;
   const section = route.name === 'registration' ? 'registration'
     : route.name === 'indicators' ? 'indicators'
       : route.name === 'not-found' ? null : 'cases';
@@ -124,12 +132,12 @@ function App() {
       <ModuleHeader activeSection={section} canViewIndicators={canViewIndicators} />
       <div className="flex items-center justify-end gap-3 bg-[#16203a] px-[5vw] py-2 text-sm text-[#d8deea]">
         <span aria-label="Usuario autenticado">
-          {user.name} · {user.role}
+          {user.name} · {user.roles.map(roleLabel).join(', ')}
         </span>
         <button
           type="button"
           className="rounded px-3 py-1.5 font-semibold underline hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fb3f5]"
-          onClick={() => void logout()}
+          onClick={logout}
         >
           Salir
         </button>
@@ -140,7 +148,13 @@ function App() {
       )}
       {route.name === 'cases' && <CaseList />}
       {route.name === 'case' && (
-        <CaseManagement key={route.id} caseId={route.id} canManage={user.role !== 'Operador'}
+        <CaseManagement key={route.id} caseId={route.id}
+          canManage={isModuleManager || isAnalyst}
+          canApprove={isModuleManager}
+          canResolve={isModuleManager}
+          canManageReturns={true}
+          canManageRefunds={isModuleManager}
+          canManageExchanges={isModuleManager}
           onBack={() => navigate('#/casos')} />
       )}
       {route.name === 'indicators' && (

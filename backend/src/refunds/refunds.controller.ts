@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
-import { ALL_USER_ROLES, UserRole } from '../auth/auth.types';
+import { ALL_USER_ROLES, MANAGER_ROLES } from '../auth/auth.types';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -39,7 +39,7 @@ export class RefundsController {
 
   @Post('postventa/solicitudes/:id/reembolsos')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(UserRole.Administrator, UserRole.Coordinator)
+  @Roles(...MANAGER_ROLES)
   create(@Param('id', PositiveIdPipe) id: number, @Body() input: CreateRefundDto) {
     return this.refunds.create(id, input);
   }

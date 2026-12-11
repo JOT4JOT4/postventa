@@ -31,13 +31,13 @@ describe('IndicadoresPostventa', () => {
     expect(await screen.findByTestId('powerbi-report')).toHaveAttribute('data-report-id', 'report-id');
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/powerbi\/postventa\/embed-config$/),
-      expect.objectContaining({ credentials: 'include' }),
+      expect.objectContaining({ headers: expect.any(Headers) }),
     );
   });
 
   it('no solicita credenciales de inserción a un rol sin acceso', () => {
     render(<IndicadoresPostventa canView={false} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Coordinadores y Administradores');
+    expect(screen.getByRole('alert')).toHaveTextContent('acceso activo al módulo');
     expect(fetch).not.toHaveBeenCalled();
   });
 });
