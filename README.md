@@ -176,3 +176,9 @@ La migración nueva `1796688000000-CreateKpiSource.ts` prepara `postventa_datos_
 Aplicar con `npm run migration:run` desde backend en el entorno local configurado; Docker lo hace al iniciar. Consultar `SELECT * FROM public.postventa_datos_kpi ORDER BY id_reclamo;` usando el esquema correspondiente. Una resolución guardada desde el formulario existente se refleja automáticamente en la vista. Para revisar incompletos: `SELECT id_reclamo, observaciones_datos FROM public.postventa_datos_kpi WHERE NOT datos_completos;`.
 
 Diccionario y semántica de fechas: `backend/src/database/KPI_SOURCE.md`. Pruebas: `npm test --prefix backend -- --runInBand test/metrics`, con PostgreSQL local exclusivo de pruebas. La vista no es un dashboard ni calcula tasas o promedios: eso pertenece a HU-19. No se modificaron otros módulos ni se aplicaron scripts a Neon; la adaptación del esquema compartido debe validarse antes de usar ese entorno.
+
+## Compatibilidad de integraciones
+
+La sesión acepta el ID numérico y roles de Postventa emitidos por RRHH, manteniendo sus permisos internos; ver `backend/src/auth/README.md`. Finanzas debe usar su token privado también en las consultas del reembolso; ver `backend/src/refunds/README.md`. Los cierres de cambios requieren evidencia y `POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED=true` solo después de confirmar el contrato con Inventario. Docker mantiene esta opción desactivada por defecto.
+
+Las correcciones y pruebas locales no acreditan conexión con la base compartida, ejecución de pagos, despacho real ni creación de las vistas de Power BI. La adaptación general de los nombres del ERP y la comprobación de la fuente de HU-18 en ese entorno siguen pendientes. No se cambiaron permisos ni datos en otros módulos.

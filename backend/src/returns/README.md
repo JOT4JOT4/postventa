@@ -35,3 +35,5 @@ La fecha es ingresada por el encargado y se guarda como DATE, sin desplazamiento
 Registrar aquí documenta una devolución autorizada; no confirma recepción física, estado del producto, bodega, stock disponible o pago. No cierra el caso ni añade transiciones. La comunicación con Inventario/Logística y su tratamiento de stock siguen sujetos a los contratos de integración correspondientes.
 
 La migración `1794652801000-CreateProductReturns.ts` crea solo la tabla propia y sus restricciones. La operación requiere una fuente de compra con `detalle_pedido.cantidad`; en Docker ese campo contiene datos ficticios explícitos. No se aplicó la migración ni se validó el flujo contra la base oficial. Autenticación y permisos siguen perteneciendo a su historia específica; el entorno actual es local de desarrollo.
+
+La recepción utiliza únicamente movimientos COMPLETADOS de tipo DEVOLUCION/AJUSTE. `summarizeReception` requiere al menos un detalle positivo de DEVOLUCION y suma sus cantidades; un egreso o ajuste aislado no confirma recepción. La existencia de un AJUSTE asociado conserva el indicador de daño.

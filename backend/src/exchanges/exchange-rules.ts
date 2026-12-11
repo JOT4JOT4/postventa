@@ -43,26 +43,11 @@ export function assertReplacementAvailable(
 
   const sufficientStock = validWarehouses.some(
     warehouse =>
-      Math.max(
-        0,
-        warehouse.availableQuantity -
-          warehouse.reservedQuantity,
-      ) >= quantity,
+      warehouse.availableQuantity >= quantity,
   );
 
   if (sufficientStock) {
     return;
-  }
-
-  const possibleStock = validWarehouses.some(
-    warehouse =>
-      warehouse.availableQuantity >= quantity,
-  );
-
-  if (possibleStock) {
-    throw new ConflictException(
-      'No se puede garantizar la disponibilidad debido a las reservas existentes.',
-    );
   }
 
   throw new ConflictException(

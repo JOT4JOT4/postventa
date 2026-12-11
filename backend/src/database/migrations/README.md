@@ -69,3 +69,5 @@ IDs de casos antiguos con los de las tablas compartidas.
 ## Información para indicadores — HU-18
 
 `1796688000000-CreateKpiSource.ts`: `up(runner)` crea `postventa_datos_kpi` en el esquema configurado usando `../kpi-source.ts`. Expone clasificación, estados, hitos, resultado y tratamientos ya registrados, sin duplicar casos ni fabricar fechas antiguas. `down(runner)` elimina únicamente la vista y conserva los datos originales. Ver el diccionario en `../KPI_SOURCE.md`. No calcula los indicadores ni crea el dashboard de HU-19.
+
+`1797200000000-CreateProductExchanges.ts` crea la tabla local `cambio_producto`, su ID generado, vínculo único con el caso, producto canónico y justificación. `up(runner)` recibe el QueryRunner local y devuelve `Promise<void>`; no escribe tablas de otros módulos. `down()` requiere conciliación manual para no eliminar trazabilidad. No aplicarla a Neon sin revisar su estructura existente.

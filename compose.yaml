@@ -30,6 +30,8 @@ services:
       FRONTEND_ORIGIN: http://localhost:${POSTVENTA_WEB_PORT:-5173}
       PORT: 3000
       POSTVENTA_DEMO_DATA: "true"
+      FINANCE_CALLBACK_TOKEN: ${FINANCE_CALLBACK_TOKEN:-}
+      POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED: ${POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED:-false}
     volumes:
       - ./shared-schema.sql:/shared-schema.sql:ro
     command: ["sh", "-c", "node dist/database/demo-runner.js prepare && node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node dist/database/demo-runner.js seed && node dist/main.js"]

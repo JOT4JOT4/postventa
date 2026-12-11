@@ -11,6 +11,7 @@ import { UpdateCaseStatusDto } from './update-case-status.dto';
 import { ResolveCaseDto } from './resolve-case.dto';
 import { loadCaseDetail } from './case-detail';
 import { validateCaseUpdate } from './case-rules';
+import { verifyExchangeCompletion } from '../exchanges/exchange-completion';
 
 export class CaseWriter {
   constructor(private readonly db: DataSource) {}
@@ -30,6 +31,7 @@ export class CaseWriter {
         const row = await this.lockCase(manager, id);
         const previous = row.status as CaseStatus;
         validateCaseUpdate(previous, dto.status, dto.note);
+        await verifyExchangeCompletion(manager, id, previous, dto.status);
         row.status = dto.status;
         if (dto.description !== undefined) row.description = dto.description;
         if (dto.reason !== undefined) row.reason = dto.reason;

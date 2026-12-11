@@ -37,3 +37,9 @@ El GET por ID devuelve el estado persistido de la solicitud. El esquema actual n
 - Autenticación y permisos pertenecen a la historia correspondiente; esta API mantiene el entorno local de desarrollo existente y no acredita acceso seguro para usuarios reales.
 
 Las migraciones `1794652800000-CreateRefundRequests.ts` y `1797000000000-EnableFinanceRefundResults.ts` crean y extienden únicamente la tabla propia. No cambian tablas externas ni reescriben migraciones anteriores. Se deben aplicar antes de usar estas rutas y coordinar cualquier adaptación posterior al esquema compartido.
+
+## Acceso entre servicios
+
+`finance-read.guard.ts`: `FinanceReadGuard.canActivate(context)` admite sesión válida del módulo o el token privado de Finanzas para la consulta GET por ID; no permite acceso anónimo. `finance-callback.guard.ts` acepta el encabezado `FINANCE_CALLBACK_TOKEN`, utilizado por el emisor actual, y el alias anterior `x-finance-callback-token`. Ambos se comparan en tiempo constante con la variable privada `FINANCE_CALLBACK_TOKEN`. Un token presentado pero incorrecto no se sustituye por una cookie.
+
+Finanzas debe enviar ese encabezado también al consultar GET `/api/postventa/reembolsos/:id`. Su cliente revisado solo envía Accept, por lo que esa adaptación externa sigue pendiente. No se quitó la autenticación para hacer funcionar una llamada anónima. El retorno de aprobación/rechazo usa el encabezado actual; la configuración privada y las pruebas entre servicios deben comprobarse con el equipo.

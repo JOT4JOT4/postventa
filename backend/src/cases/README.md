@@ -84,3 +84,5 @@ La evaluación utiliza el cambio a `Aprobado` o `Rechazado` y el historial para 
 Las ediciones de datos y la resolución también están protegidas por el bloqueo del caso. Una consulta fallida del historial devuelve 503 sin exponer SQL.
 
 Para HU-18, `CaseWriter.updateStatus` y `resolve` registran los instantes con `clock_timestamp()` de PostgreSQL, después de bloquear el caso y dentro de la transacción existente. `resolve` recupera la resolución persistida y devuelve el contrato habitual. No se cambian transiciones ni condiciones de cierre. La fecha de término proviene del evento terminal; la fecha de registro de la resolución permanece separada. La fuente de consulta está documentada en `../database/KPI_SOURCE.md`.
+
+El cierre llama a `verifyExchangeCompletion` dentro de `CaseWriter.updateStatus`, después de bloquear el caso y antes de persistir estado/historial. Los cambios de producto requieren registro único, evidencia de despacho del pedido correcto y confirmación explícita del contrato con Inventario. Un rechazo revierte la transacción.

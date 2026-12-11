@@ -33,23 +33,26 @@ export abstract class InventoryReturnGateway {
 }
 
 export function summarizeReception(movements: InventoryReturnMovement[]): ReturnReception {
-  if (!movements.length) {
+  const receipts = movements.filter(item => item.operationType === 'DEVOLUCION');
+  const quantity = receipts.reduce((sum, item) => sum + item.quantity, 0);
+  if (!receipts.length || !receipts.every(item => Number.isSafeInteger(item.quantity) && item.quantity > 0)
+    || !Number.isSafeInteger(quantity)) {
     return {
       status: 'Pendiente de recepción',
       warehouseId: null,
       warehouseName: null,
       quantity: null,
       recordedAt: null,
-      movements: [],
+      movements,
     };
   }
-  const primary = movements.find(item => item.operationType === 'DEVOLUCION') ?? movements[0];
+  const primary = receipts[0];
   const damaged = movements.some(item => item.operationType === 'AJUSTE');
   return {
     status: damaged ? 'Recibida con daño' : 'Recibida apta',
     warehouseId: primary.warehouseId,
     warehouseName: primary.warehouseName,
-    quantity: primary.quantity,
+    quantity,
     recordedAt: primary.recordedAt,
     movements,
   };
@@ -99,6 +102,8 @@ export class DatabaseInventoryReturnGateway extends InventoryReturnGateway {
        JOIN ${detailsTable} d ON d.id_movimiento = m.id_movimiento
        LEFT JOIN ${warehousesTable} b ON b.id_bodega = d.id_bodega
        WHERE m.id_devolucion = $1
+         AND m.estado = 'COMPLETADO'
+         AND m.tipo_operacion IN ('DEVOLUCION', 'AJUSTE')
        ORDER BY m.id_movimiento ASC, d.id_detalle ASC`,
       [returnId],
     );

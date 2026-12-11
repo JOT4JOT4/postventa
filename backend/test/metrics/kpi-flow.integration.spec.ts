@@ -1,3 +1,4 @@
+import { prepareCompletedExchange } from './exchange-completion.fixture';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -64,7 +65,17 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
     if (type === RequestType.Return || type === RequestType.Refund) {
       await request(app.getHttpServer()).post(`${path}/reembolsos`).send({ amount: '1234.56' }).expect(201);
     }
-    await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'Cerrado' }).expect(200);
+    if (type === RequestType.Exchange) {
+      await prepareCompletedExchange(db, id);
+    }
+    const previousConfirmation = process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED;
+    try {
+      if (type === RequestType.Exchange) process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED = 'true';
+      await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'Cerrado' }).expect(200);
+    } finally {
+      if (previousConfirmation === undefined) delete process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED;
+      else process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED = previousConfirmation;
+    }
     expect((await readKpiCase(db, id)).observaciones_datos).toEqual(['sin_resultado_final']);
     await request(app.getHttpServer()).post(`${path}/resolucion`)
       .send({ resolution: 'Resultado final ficticio registrado por el encargado' }).expect(201);

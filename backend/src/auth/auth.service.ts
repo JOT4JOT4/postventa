@@ -1,21 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AuthSession, UserRole } from './auth.types';
+import { AuthSession } from './auth.types';
+import { SessionClaims, sessionIdentity, sessionName, sessionRole } from './session-claims';
 
 interface JwtHeader {
   alg?: unknown;
-}
-
-interface JwtClaims {
-  sub?: unknown;
-  name?: unknown;
-  preferred_username?: unknown;
-  role?: unknown;
-  exp?: unknown;
-  nbf?: unknown;
-  iss?: unknown;
-  aud?: unknown;
 }
 
 @Injectable()
@@ -35,7 +25,7 @@ export class AuthService {
 
     const [encodedHeader, encodedClaims, encodedSignature] = parts;
     const header = this.decodeJson<JwtHeader>(encodedHeader);
-    const claims = this.decodeJson<JwtClaims>(encodedClaims);
+    const claims = this.decodeJson<SessionClaims>(encodedClaims);
     if (!header || header.alg !== 'HS256' || !claims) {
       throw new UnauthorizedException('La sesión no es válida.');
     }
@@ -53,9 +43,6 @@ export class AuthService {
 
     const now = Math.floor(Date.now() / 1000);
     if (
-      typeof claims.sub !== 'string' ||
-      !claims.sub.trim() ||
-      claims.sub.length > 255 ||
       typeof claims.exp !== 'number' ||
       !Number.isFinite(claims.exp) ||
       claims.exp <= now ||
@@ -72,26 +59,20 @@ export class AuthService {
         ? claims.aud === audience
         : Array.isArray(claims.aud) && claims.aud.includes(audience)
     );
-    const role = Object.values(UserRole).find((candidate) => candidate === claims.role);
     if (
       (issuer && claims.iss !== issuer) ||
-      (audience && !audienceMatches) ||
-      !role
+      (audience && !audienceMatches)
     ) {
       throw new UnauthorizedException('La sesión no es válida.');
     }
 
-    const name =
-      typeof claims.name === 'string'
-        ? claims.name
-        : typeof claims.preferred_username === 'string'
-          ? claims.preferred_username
-          : claims.sub;
+    const id = sessionIdentity(claims.sub);
+    const role = sessionRole(claims);
 
     return {
       user: {
-        id: claims.sub,
-        name: name.slice(0, 255),
+        id,
+        name: sessionName(claims, id),
         role,
       },
       expiresAt: claims.exp,
