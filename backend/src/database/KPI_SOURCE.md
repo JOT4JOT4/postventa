@@ -4,7 +4,7 @@
 
 La vista PostgreSQL `postventa_datos_kpi` organiza los datos ya persistidos por el módulo. Tiene **una fila por caso**, no una por producto, evento o movimiento financiero. No calcula tasas ni promedios, no crea un dashboard y no incorpora tablas o reglas de otros módulos.
 
-Se crea mediante `1796688000000-CreateKpiSource.ts`, después de las migraciones transaccionales existentes. Usa el esquema configurado en TypeORM; por defecto, `public`. `down` elimina únicamente la vista, sin borrar solicitudes, historial, devoluciones o reembolsos. `synchronize` continúa desactivado.
+En local, `1796688000000-CreateKpiSource.ts` crea la vista y `1797300000000-AlignErpSchemaNames.ts` la recrea sobre `registro`, `historial` y `resolucion`. El esquema local predeterminado es `public`. En Neon, `03_integracion_postventa.sql` crea `postventa.postventa_datos_kpi`.
 
 ## Diccionario de columnas
 
@@ -12,7 +12,7 @@ Se crea mediante `1796688000000-CreateKpiSource.ts`, después de las migraciones
 |---|---|
 | `id_reclamo` | Identificador único del caso; clave y grano de la fuente. |
 | `id_venta`, `id_cliente` | Referencias almacenadas en el caso; no son IDs de pedido ni denominadores globales de ventas. |
-| `tipo_solicitud` | Clasificación original en `postventa_registro`: Reclamo, Cambio, Devolución o Reembolso. NULL si no existe antecedente. |
+| `tipo_solicitud` | Clasificación original en `registro`: Reclamo, Cambio, Devolución o Reembolso. NULL si no existe antecedente. |
 | `estado_actual` | Estado persistido actualmente en `reclamo`. |
 | `caso_terminal` | Verdadero cuando el estado actual es Cerrado o Rechazado. No significa que un pago o movimiento externo esté ejecutado. |
 | `fecha_registro` | Fecha original de la solicitud, tomada de sus metadatos. No se sustituye por la fecha de migración o consulta. |
@@ -34,7 +34,7 @@ Los hitos del historial exigen un estado anterior conocido y un cambio efectivo.
 
 ## Fechas y resultado
 
-La fecha del evento inicial se copia directamente desde `postventa_registro.fecha_registro`, preservando incluso la precisión de PostgreSQL. Los cambios de estado y el registro del resultado usan `clock_timestamp()` dentro de la transacción, después del bloqueo del caso. Así no dependen del reloj del equipo que ejecuta el backend ni de una transacción que haya empezado antes de esperar un bloqueo.
+La fecha del evento inicial se copia directamente desde `registro.fecha_registro`, preservando incluso la precisión de PostgreSQL. Los cambios de estado y el registro del resultado usan `clock_timestamp()` dentro de la transacción, después del bloqueo del caso. Así no dependen del reloj del equipo que ejecuta el backend ni de una transacción que haya empezado antes de esperar un bloqueo.
 
 Los eventos y la resolución usan TIMESTAMPTZ. Para consumirlos se debe acordar una única zona de presentación, conservando el instante original; no convertirlos a textos locales antes de calcular diferencias. `fecha_devolucion` sigue siendo DATE porque identifica un día declarado, no un instante de recepción.
 
@@ -66,13 +66,13 @@ SELECT id_reclamo, observaciones_datos FROM public.postventa_datos_kpi
 WHERE NOT datos_completos ORDER BY id_reclamo;
 ```
 
-Si TypeORM usa otro esquema, sustituir `public` por ese esquema validado. No se añadieron endpoints públicos de analítica ni exportaciones sin autenticación. El consumidor debe usar una conexión con acceso de lectura y credenciales fuera del código. La autorización de usuarios de la aplicación sigue siendo su historia específica.
+En Neon, usa `postventa.postventa_datos_kpi`. No se añadieron endpoints públicos de analítica ni exportaciones sin autenticación. El consumidor debe usar una conexión con acceso de lectura y credenciales fuera del código. La autorización de usuarios de la aplicación sigue siendo su historia específica.
 
 Los datos reflejan lo registrado por la aplicación: si se usa la semilla local, siguen siendo datos ficticios; los casos creados mediante formularios se consultan desde su persistencia, sin números inventados ni arreglos en memoria. HU-19 debe validar los datos del entorno integrado antes de presentar indicadores como resultados reales del negocio.
 
 Los denominadores de pedidos despachados, ventas y líneas LEGO requieren referencias externas y acuerdos. No se calculan aquí ni se sustituyen por el número de casos de Postventa. Tampoco se acredita el pago final por una solicitud Pendiente.
 
-La migración corresponde a los nombres físicos del modelo actual de Postventa. La adaptación de todos los nombres y tablas del ERP compartido sigue pendiente de su integración: no ejecutar este historial sobre Neon sin validar primero dicha correspondencia. No se conectó ni se modificó la base oficial al implementar HU-18.
+Para preparar Neon, consulta la [guía de persistencia](README.md#neon).
 
 ## Trazabilidad de los criterios de aceptación
 

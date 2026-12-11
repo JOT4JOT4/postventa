@@ -13,7 +13,8 @@ export class FinanceCallbackGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<Request>();
-    const suppliedToken = request.header('x-finance-callback-token');
+    const suppliedToken = request.header('FINANCE_CALLBACK_TOKEN')
+      ?? request.header('x-finance-callback-token');
     if (!suppliedToken) throw new UnauthorizedException();
 
     const expected = Buffer.from(expectedToken);

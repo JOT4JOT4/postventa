@@ -1,3 +1,4 @@
+import { prepareCompletedExchange } from './exchange-completion.fixture';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -14,6 +15,7 @@ import { ReturnsController } from '../../src/returns/returns.controller';
 import { ReturnsService } from '../../src/returns/returns.service';
 import { RefundsController } from '../../src/refunds/refunds.controller';
 import { RefundsService } from '../../src/refunds/refunds.service';
+import { FinanceRefundPublisher } from '../../src/refunds/finance-refund.publisher';
 import { databaseSuite, closeTestDatabase } from '../requests/database-fixture';
 import { kpiView, prepareKpiDatabase, readKpiCase, registerKpiCase } from './kpi-fixture';
 import { authenticatedTestProviders, installAuthenticatedTestSession } from '../auth/authenticated-test-session';
@@ -25,7 +27,7 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
     db = await prepareKpiDatabase('kpi_flow');
     const module = await Test.createTestingModule({
       controllers: [RequestsController, CasesController, ReturnsController, RefundsController],
-      providers: [RequestsService, CasesService, ReturnsService, RefundsService,
+      providers: [RequestsService, CasesService, ReturnsService, RefundsService, FinanceRefundPublisher,
         { provide: DataSource, useValue: db },
         { provide: PurchaseGateway, useValue: new DatabasePurchaseGateway(db) },
         AuthGuard,
@@ -52,7 +54,7 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
       estado_actual: 'Abierto', caso_terminal: false, fecha_termino: null,
       resultado_final: null, observaciones_datos: [], datos_completos: true });
     expect(await db.query(`SELECT h.fecha_cambio=m.fecha_registro AS iguales
-      FROM postventa_historial h JOIN postventa_registro m USING(id_reclamo)
+      FROM historial h JOIN registro m USING(id_reclamo)
       WHERE h.id_reclamo=$1 AND h.estado_anterior IS NULL`, [id])).toEqual([{ iguales: true }]);
     await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'En revisión' }).expect(200);
     await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'Aprobado' }).expect(200);
@@ -62,9 +64,19 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
       }).expect(201);
     }
     if (type === RequestType.Return || type === RequestType.Refund) {
-      await request(app.getHttpServer()).post(`${path}/reembolsos`).send({ amount: '1234.56' }).expect(201);
+      await request(app.getHttpServer()).post(`${path}/reembolsos`).send({ amount: '1234' }).expect(201);
     }
-    await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'Cerrado' }).expect(200);
+    if (type === RequestType.Exchange) {
+      await prepareCompletedExchange(db, id);
+    }
+    const previousConfirmation = process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED;
+    try {
+      if (type === RequestType.Exchange) process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED = 'true';
+      await request(app.getHttpServer()).patch(`${path}/estado`).send({ status: 'Cerrado' }).expect(200);
+    } finally {
+      if (previousConfirmation === undefined) delete process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED;
+      else process.env.POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED = previousConfirmation;
+    }
     expect((await readKpiCase(db, id)).observaciones_datos).toEqual(['sin_resultado_final']);
     await request(app.getHttpServer()).post(`${path}/resolucion`)
       .send({ resolution: 'Resultado final ficticio registrado por el encargado' }).expect(201);
@@ -82,7 +94,7 @@ databaseSuite('HU-18: información persistida desde el flujo HTTP hasta la fuent
     expect(row.fecha_rechazo).toBeNull();
     if (type === RequestType.Return) {
       expect(row).toMatchObject({ cantidad_devuelta: 1, id_producto_devuelto: 40,
-        monto_solicitado_reembolso: '1234.56', estado_reembolso: 'Pendiente' });
+        monto_solicitado_reembolso: '1234.00', estado_reembolso: 'Pendiente' });
       expect(row.fecha_solicitud_reembolso).toBeInstanceOf(Date);
     }
     expect(await db.query(`SELECT count(*) FROM ${kpiView(db)} WHERE id_reclamo=$1`, [id]))

@@ -34,9 +34,9 @@ export function useRefund(caseId: number) {
 
   async function submit() {
     if (refund || !loaded) return;
-    const normalized = amount.trim().replace(',', '.');
-    if (!/^(?:[1-9]\d{0,12}(?:\.\d{1,2})?|0\.(?:0[1-9]|[1-9]\d?))$/.test(normalized)) {
-      setError('Ingresa un monto positivo, sin separador de miles y con hasta dos decimales.');
+    const normalized = amount.trim();
+    if (!/^[1-9]\d{0,12}$/.test(normalized)) {
+      setError('Ingresa un monto entero en pesos (CLP), positivo y sin separador de miles ni decimales.');
       return;
     }
     return operation(async () => { setRefund(await createRefund(caseId, normalized)); });

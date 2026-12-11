@@ -12,3 +12,5 @@ Estas suites verifican el registro y consulta de una devolución aprobada; no us
 | `returns-errors.spec.ts` | Fallos de conexión/transacción convertidos en 503 sin información privada. |
 
 Ejecutar desde backend `npm test -- --runInBand test/returns`. Las suites de base requieren `POSTVENTA_TEST_DATABASE_URL` local y base exclusiva terminada en `_test`; el fixture común crea/elimina solo su esquema temporal. Docker: `docker compose -f compose.test.yaml run --build --rm backend-test` con `POSTGRES_PASSWORD` local definido.
+
+`reception-evidence.spec.ts` comprueba que solo una devolución positiva acredita recepción, agrega sus detalles y conserva el ajuste por daño sin convertirlo en recepción por sí solo. La consulta de Inventario filtra operaciones COMPLETADAS y tipos DEVOLUCION/AJUSTE.

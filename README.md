@@ -2,29 +2,18 @@
 
 Aplicación React y TypeScript con API NestJS, TypeORM y PostgreSQL. Implementa el registro y clasificación inicial de solicitudes, consulta de casos, gestión de reclamos, evaluación mediante estados, historial y resolución final. Incluye el MVP del Sprint 2, el registro de solicitudes de reembolso HU-10 y el registro de devoluciones HU-06.
 
-El registro local consulta `venta → pedido → cliente` y `detalle_pedido → inv_producto`. Deriva el cliente desde la compra y verifica que los productos seleccionados pertenezcan a ella. Guarda el caso en `reclamo`, su tipo y fecha en `postventa_registro`, y sus productos en `postventa_registro_producto`. El historial inicial se guarda en la misma transacción. Los tipos son Reclamo, Cambio, Devolución y Reembolso; el estado inicial es Abierto.
+El registro consulta `erp_compra` y `erp_compra_linea`. Deriva el cliente desde la compra y verifica que los productos seleccionados pertenezcan a ella. Guarda el caso en `reclamo`, su tipo y fecha en `registro`, y sus productos en `registro_producto`. El historial inicial se guarda en la misma transacción. Los tipos son Reclamo, Cambio, Devolución y Reembolso; el estado inicial es Abierto.
 
-## Inicio local con Docker
+## Inicio con Docker en el ERP
 
-1. Define en el entorno privado de Compose `JWT_SECRET` (secreto de al menos 32
-   bytes compartido con RRHH) y `POSTVENTA_RRHH_MODULE_API_KEY`. Configura esta
-   última también en RRHH como `MODULE_API_KEYS.postventa`; no guardes valores
-   reales en plantillas ni en Git.
-2. Ejecutar `docker compose up --build -d`.
-3. Abrir `http://localhost:5173`. La API está en `http://localhost:3001`.
-4. Consultar una venta de demostración entre **10 y 19**, seleccionar productos, tipo y motivo, y registrar.
-5. Abrir **Solicitudes**, entrar al detalle y probar descripción, revisión, evaluación, historial y resolución final.
+Configura `JWT_SECRET` y `POSTVENTA_RRHH_MODULE_API_KEY` en coordinación con RRHH y prepara la conexión según la [guía de Neon](backend/src/database/README.md#neon). Ejecuta `docker compose up -d --build` desde el directorio del Compose central, con los repositorios hermanos disponibles. Ingresa por RRHH en `http://localhost:8081`. Postventa usa `http://localhost:5181` y su API `http://localhost:3005`.
 
-Docker prepara maestros mínimos ficticios, aplica las migraciones y carga casos ficticios. No depende de recibir una conexión remota de otros grupos para esta demostración. El adaptador de la aplicación sí consulta PostgreSQL y valida las relaciones; no fabrica compras ante una consulta fallida.
-
-La secuencia también se ejecuta con el volumen existente. **No es necesario ejecutar `docker compose down -v`.** La carga conserva filas existentes y no duplica casos. Para detener los servicios conservando los datos, usar `docker compose down`.
-
-`POSTVENTA_API_PORT` y `POSTVENTA_WEB_PORT` permiten cambiar puertos desde `.env`. Se publican solo en la interfaz local; PostgreSQL no expone puerto al equipo. Docker utiliza una base llamada `postventa` y el modelo local de las migraciones. Las entidades no fijan el esquema `postventa` del ERP. No acredita conexión con Neon.
+El Compose central desactiva la carga ficticia de Postventa. Para una demostración aislada, sigue «Desarrollo y pruebas».
 
 ## Acceso desde el login unificado
 
 Postventa recibe el JWT HS256 del portal RRHH en `#token=<JWT>`, lo almacena en la
-sesión del navegador y elimina el fragmento inmediatamente. Toda llamada API usa
+sesión del navegador y elimina el fragmento inmediatamente. El frontend usa
 `Authorization: Bearer <JWT>` y valida la sesión mediante `GET /auth/me`.
 Postventa verifica firma, `exp`, `iat`, `source: "db"` y que el `sub` entero
 positivo coincida con `employeeId`. No autoriza usando `role`/`roles` del token:
@@ -59,10 +48,10 @@ La visualización de informes está disponible para los tres roles.
 | inv_producto | 10 |
 | detalle_pedido | 20 |
 | reclamo | 40 |
-| postventa_registro | 40 |
-| postventa_registro_producto | 40 |
-| postventa_historial | 109 |
-| postventa_resolucion | 10 |
+| registro | 40 |
+| registro_producto | 40 |
+| historial | 109 |
+| resolucion | 10 |
 | reembolso | 10 |
 | devolucion | 10 |
 
@@ -86,7 +75,7 @@ El registro inicial del caso selecciona líneas compradas (mínimo una, máximo 
 
 Requisitos fuera de Docker: Node.js 20 o superior, npm 10 o superior y PostgreSQL 15 o superior. Instalar con `npm ci --prefix backend` y `npm ci --prefix frontend`. Configurar los `.env` de ambas aplicaciones según sus ejemplos; no versionar secretos.
 
-Para preparar una base **local de demostración** desde backend: configurar `DATABASE_*` y `POSTVENTA_DEMO_DATA=true`, ejecutar `npm run demo:prepare`, `npm run migration:run`, `npm run demo:seed`, y luego `npm run start:dev`. La adaptación al esquema compartido sigue pendiente. Estas migraciones describen el MVP local: no aplicarlas al ERP real sin revisar y acordar antes las referencias y la migración objetivo. `synchronize` permanece desactivado.
+Para preparar una base **local de demostración** desde backend: configurar `DATABASE_*` y `POSTVENTA_DEMO_DATA=true`, ejecutar `npm run demo:prepare`, `npm run migration:run`, `npm run demo:seed`, y luego `npm run start:dev`. En Neon se usa el script de integración de la guía de persistencia. `synchronize` permanece desactivado.
 
 ```sh
 npm run build --prefix backend
@@ -113,7 +102,7 @@ Las pruebas de PostgreSQL requieren `POSTVENTA_TEST_DATABASE_URL` apuntando a un
 - `backend/src/powerbi/`: endpoint protegido de configuración de Power BI Embedded.
 - `frontend/src/modules/postventa/pages/IndicadoresPostventa.tsx`: pestaña del informe de Postventa.
 - `frontend/test/`: pruebas de interacción y navegación.
-- `compose.yaml`: entorno local reproducible; `backend/Dockerfile` incluye el ejecutor y SQL demo; el frontend conserva su entorno Vite.
+- `compose.yaml`: servicios del ERP. El target `app` del backend inicia el servidor compilado.
 - `shared-schema.sql`: maestros mínimos ficticios, inserciones repetibles sin sobrescribir filas existentes.
 
 Cada carpeta incluye documentación de sus archivos y conexiones.
@@ -122,7 +111,7 @@ Cada carpeta incluye documentación de sus archivos y conexiones.
 
 Se dispone de formulario de registro, listado de consulta y formularios de gestión conectados a la API. Para mostrar el flujo parcial: registrar un caso, abrirlo en Solicitudes, pasar a En revisión, aprobar o rechazar con motivo, consultar el historial y registrar la resolución en un estado terminal.
 
-La exposición del flujo en clase es una actividad del equipo; no se considera realizada por disponer del código. La integración remota con el ERP del curso debe validarse con los demás grupos. Autenticación/permisos, recepción física y movimientos de stock, ejecución de cambios o pagos, indicadores y dashboards mantienen su alcance separado de HU-06 y HU-10.
+La exposición del flujo en clase es una actividad del equipo; no se considera realizada por disponer del código. La integración remota con el ERP del curso debe validarse con los demás grupos. Para la demostración se requiere una sesión de RRHH. Inventario registra la recepción física y Finanzas informa su decisión sobre el reembolso.
 
 ## Pruebas reproducibles con Docker
 
@@ -148,18 +137,18 @@ npm run test:docker:down
 
 ## Solicitud de reembolso — HU-10
 
-En el detalle de un caso, abrir Consultar reembolso. Si está Aprobado y no tiene solicitud, ingresar un monto positivo sin separador de miles y registrar. Se guardan el importe, el vínculo con el caso y el estado Pendiente; compra y cliente se obtienen del caso. Se permite una solicitud por caso, conforme al modelo ER.
+En el detalle de un caso, abrir Consultar reembolso. Si está Aprobado y no tiene solicitud, ingresar un monto entero positivo en CLP y registrar. Se guardan el importe, el vínculo con el caso y el estado Pendiente; compra y cliente se obtienen del caso. Se permite una solicitud por caso, conforme al modelo ER.
 
 Los casos ficticios 100013 y 100017 están aprobados y permiten probar un registro nuevo. Los casos 200001–200010 permiten consultar ejemplos ya registrados. Finanzas puede informar su decisión final mediante `POST /api/postventa/reembolsos/:id_reembolso/notificacion-finanzas`, autenticado con `FINANCE_CALLBACK_TOKEN`, usando `aprobado` o `rechazado`; el callback no confirma un desembolso ni altera el estado del caso.
 
-API: GET/POST `/postventa/solicitudes/:id/reembolsos`, POST con `{"amount":"1500.25"}`. Las respuestas contienen ID de solicitud, caso, compra, cliente, monto decimal como texto, estado y fecha. No se admiten referencias ni estado impuestos por el navegador.
+API: GET/POST `/postventa/solicitudes/:id/reembolsos`, POST con `{"amount":"1500"}`. Las respuestas contienen ID de solicitud, caso, compra, cliente, monto como texto, estado y fecha. No se admiten referencias ni estado impuestos por el navegador.
 
 - `backend/src/refunds/`: servicio, entidad, DTO, lectura y controlador; documentación de errores y reglas en su README.
 - `backend/test/refunds/`: pruebas HTTP, PostgreSQL, concurrencia y errores.
 - `frontend/src/refunds/`: sección, estado de formulario, cliente HTTP y estilos.
 - `backend/database/demo/refunds.sql`: diez solicitudes ficticias y sus antecedentes.
 
-Las migraciones de reembolsos crean y extienden únicamente tablas locales. No se llama desde Postventa a una API de Finanzas; su respuesta llega al callback autenticado descrito arriba.
+Después de guardar la solicitud, Postventa publica `postventa/reembolso.solicitado` v1. La respuesta incluye `envioFinanzas` (`enviado`, `pendiente` o `no_configurado`). Un fallo de envío conserva el registro. Jefatura puede reenviarlo por `POST /postventa/solicitudes/:id/reembolsos/enviar-finanzas` mientras el reembolso esté Pendiente. El puente de Finanzas consulta `GET /api/postventa/reembolsos/:id_reembolso` sin credenciales. Consulta la [guía de reembolsos](backend/src/refunds/README.md).
 
 
 ## Registro de devolución — HU-06
@@ -168,9 +157,9 @@ En el detalle de un caso, abrir **Consultar devolución**. Si está Aprobado y n
 
 Se permite una devolución de un producto por caso, conforme al diagrama ER. El producto se deriva de la línea original. La cantidad acumulada de devoluciones de esa línea, incluso desde casos distintos, no puede superar lo comprado. La fecha se guarda sin zona horaria y el motivo es obligatorio. La consulta sigue disponible tras cerrar el caso. Registrar no modifica el estado del caso, no ejecuta un reembolso ni actualiza stock.
 
-API GET/POST `/postventa/solicitudes/:id/devoluciones`. POST: `{"purchaseItemId":30,"quantity":1,"returnDate":"2026-11-14","reason":"Piezas faltantes"}`. GET devuelve `{returns, products}`; ver contratos, funciones y límites en `backend/src/returns/README.md` y `frontend/src/returns/README.md`.
+API GET/POST `/postventa/solicitudes/:id/devoluciones`. POST: `{"purchaseItemId":30,"quantity":1,"returnDate":"2026-11-14","reason":"Piezas faltantes"}`. GET devuelve `{returns, products, warehouse, reception}`; ver contratos, funciones y límites en `backend/src/returns/README.md` y `frontend/src/returns/README.md`.
 
-La nueva migración crea solo `devolucion` y debe aplicarse antes de usar la API. La fuente local de compras añade cantidades ficticias para probar la validación. No se migró la base oficial ni se implementaron contratos de recepción física, bodega o movimientos con Inventario/Logística.
+Postventa consulta la recepción mediante los movimientos `DEVOLUCION` y `AJUSTE` asociados a `id_devolucion`. Inventario registra esos movimientos.
 
 Pruebas específicas: `npm test --prefix backend -- --runInBand test/returns` y `npm test --prefix frontend -- --run test/returns.test.tsx test/return-validation.test.ts`. Las pruebas de base requieren el destino local exclusivo descrito anteriormente.
 
@@ -184,8 +173,14 @@ La pestaña `#/indicadores` permite a Jefatura, Analista y Asistente consultar e
 
 ## Información para indicadores — HU-18
 
-La migración nueva `1796688000000-CreateKpiSource.ts` prepara `postventa_datos_kpi`, una fuente de lectura con una fila por caso: tipo, estados, fechas de registro/revisión/decisión/término, resultado final y antecedentes de devolución/reembolso. Separa cierre de fecha de documentación de la resolución y muestra observaciones cuando faltan datos históricos, sin inventarlos. Los instantes nuevos del historial y de la resolución se registran con el reloj de PostgreSQL.
+Las migraciones locales y el script de integración de Neon preparan `postventa_datos_kpi`, una fuente de lectura con una fila por caso: tipo, estados, fechas de registro/revisión/decisión/término, resultado final y antecedentes de devolución/reembolso. Separa cierre de fecha de documentación de la resolución y muestra observaciones cuando faltan datos históricos, sin inventarlos. Los instantes nuevos del historial y de la resolución se registran con el reloj de PostgreSQL.
 
-Aplicar con `npm run migration:run` desde backend en el entorno local configurado; Docker lo hace al iniciar. Consultar `SELECT * FROM public.postventa_datos_kpi ORDER BY id_reclamo;` usando el esquema correspondiente. Una resolución guardada desde el formulario existente se refleja automáticamente en la vista. Para revisar incompletos: `SELECT id_reclamo, observaciones_datos FROM public.postventa_datos_kpi WHERE NOT datos_completos;`.
+Aplicar con `npm run migration:run` en local o con el script de integración en Neon. Consultar `SELECT * FROM public.postventa_datos_kpi ORDER BY id_reclamo;` en local. En Neon, usar `postventa.postventa_datos_kpi`. Una resolución guardada desde el formulario existente se refleja automáticamente en la vista. Para revisar incompletos: `SELECT id_reclamo, observaciones_datos FROM public.postventa_datos_kpi WHERE NOT datos_completos;`.
 
-Diccionario y semántica de fechas: `backend/src/database/KPI_SOURCE.md`. Pruebas: `npm test --prefix backend -- --runInBand test/metrics`, con PostgreSQL local exclusivo de pruebas. La vista no es un dashboard ni calcula tasas o promedios: eso pertenece a HU-19. No se modificaron otros módulos ni se aplicaron scripts a Neon; la adaptación del esquema compartido debe validarse antes de usar ese entorno.
+Diccionario y semántica de fechas: `backend/src/database/KPI_SOURCE.md`. Pruebas: `npm test --prefix backend -- --runInBand test/metrics`, con PostgreSQL local exclusivo de pruebas. La vista no es un dashboard ni calcula tasas o promedios: eso pertenece a HU-19.
+
+## Validación de cambios e integraciones
+
+El cierre de un cambio requiere reemplazo registrado y evidencia asociada al pedido original, sin igualar su ID con el de venta. `POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED` permanece desactivada por defecto hasta confirmar el contrato con Inventario. La disponibilidad reportada ya excluye reservas; no se descuentan nuevamente.
+
+Las pruebas locales no acreditan por sí solas la adaptación de nombres a la base compartida, el despacho real, un pago ejecutado ni el contenido del informe Power BI. Consulta la guía de Neon para preparar el ERP.

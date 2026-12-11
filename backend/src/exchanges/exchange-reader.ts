@@ -1,5 +1,6 @@
 
 import { EntityManager } from 'typeorm';
+import { exchangeTables } from './exchange-tables';
 
 import {
   ExchangeCaseContext,
@@ -12,12 +13,14 @@ export async function readExchangeCase(
   caseId: number,
 ): Promise<ExchangeCaseContext | null> {
 
+  const tables = exchangeTables(manager);
   const rows: ExchangeCaseContext[] =
     await manager.query(
       `SELECT
         r.id_reclamo AS "caseId",
         r.estado AS "caseStatus",
         r.id_venta AS "purchaseId",
+        v.id_pedido AS "orderId",
         reg.tipo AS "caseType",
         d.id_devolucion AS "returnId",
         d.id_detalle_ped AS "purchaseItemId",
@@ -25,14 +28,15 @@ export async function readExchangeCase(
         d.cantidad AS quantity,
         EXISTS (
           SELECT 1
-          FROM postventa.registro_producto rp
+          FROM ${tables.items} rp
           WHERE rp.id_reclamo = r.id_reclamo
             AND rp.id_detalle_ped = d.id_detalle_ped
         ) AS "returnBelongsToCase"
-      FROM postventa.reclamo r
-      LEFT JOIN postventa.registro reg
+      FROM ${tables.cases} r
+      JOIN ${tables.sales} v ON v.id_compra = r.id_venta
+      LEFT JOIN ${tables.registrations} reg
         ON reg.id_reclamo = r.id_reclamo
-      LEFT JOIN postventa.devolucion d
+      LEFT JOIN ${tables.returns} d
         ON d.id_reclamo = r.id_reclamo
       WHERE r.id_reclamo = $1`,
       [caseId],
@@ -46,13 +50,14 @@ export async function readExchanges(
   caseId: number,
 ): Promise<ExchangeRecord[]> {
 
+  const tables = exchangeTables(manager);
   return manager.query(
     `SELECT
       id_cambio AS id,
       id_reclamo AS "caseId",
       id_producto_nuevo AS "replacementProductId",
       justificacion AS justification
-    FROM postventa.cambio_producto
+    FROM ${tables.exchanges}
     WHERE id_reclamo = $1
     ORDER BY id_cambio ASC`,
     [caseId],
@@ -65,6 +70,7 @@ export async function readReceivedQuantity(
   productId: number,
 ): Promise<number | null> {
 
+  const tables = exchangeTables(manager);
   const rows: {
     quantity: string;
     positiveDetails: boolean;
@@ -75,8 +81,8 @@ export async function readReceivedQuantity(
         BOOL_AND(d.cantidad > 0),
         false
       ) AS "positiveDetails"
-    FROM inventario.inv_movimiento m
-    JOIN inventario.inv_detalles_movimiento d
+    FROM ${tables.movements} m
+    JOIN ${tables.details} d
       ON d.id_movimiento = m.id_movimiento
     WHERE m.id_devolucion = $1
       AND d.id_producto = $2
@@ -103,7 +109,7 @@ export async function readDispatchMovements(
   returnId: number,
   orderId: number,
 ): Promise<ExchangeDispatchMovement[]> {
-
+  const tables = exchangeTables(manager);
   return manager.query(
     `SELECT
       m.id_movimiento AS "movementId",
@@ -115,8 +121,8 @@ export async function readDispatchMovements(
       d.id_bodega AS "warehouseId",
       d.cantidad AS quantity,
       m.fecha_registro AS "registeredAt"
-    FROM inventario.inv_movimiento m
-    JOIN inventario.inv_detalles_movimiento d
+    FROM ${tables.movements} m
+    JOIN ${tables.details} d
       ON d.id_movimiento = m.id_movimiento
     WHERE m.id_devolucion = $1
       AND m.id_pedido = $2

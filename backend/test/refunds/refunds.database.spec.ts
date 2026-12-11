@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { RefundsService } from '../../src/refunds/refunds.service';
+import { FinanceRefundPublisher } from '../../src/refunds/finance-refund.publisher';
 import { RefundEntity } from '../../src/refunds/refund.entity';
 import { CaseWriter } from '../../src/cases/case-writer';
 import { CaseStatus } from '../../src/cases/case.types';
@@ -14,7 +15,7 @@ databaseSuite('HU-10: persistencia, referencias y concurrencia de reembolsos', (
     db = await openTestDatabase('refund_data');
     await createSharedFixture(db);
     await db.runMigrations();
-    service = new RefundsService(db);
+    service = new RefundsService(db, new FinanceRefundPublisher());
   });
   afterAll(async () => closeTestDatabase(db));
   afterEach(() => jest.restoreAllMocks());
@@ -27,11 +28,12 @@ databaseSuite('HU-10: persistencia, referencias y concurrencia de reembolsos', (
 
   it('deriva compra y cliente del caso; guarda monto exacto, fecha y estado pendiente', async () => {
     const caseId = await caseWithStatus();
-    const refund = await service.create(caseId, { amount: '1500.25' });
-    expect(refund).toMatchObject({ caseId, purchaseId: 10, customerId: 20, amount: '1500.25', status: 'Pendiente' });
+    const refund = await service.create(caseId, { amount: '1500' });
+    expect(refund).toMatchObject({ caseId, purchaseId: 10, customerId: 20, amount: '1500.00', status: 'Pendiente', envioFinanzas: 'no_configurado' });
     expect(refund.id).toBeGreaterThan(0);
     expect(refund.requestedAt).toBeInstanceOf(Date);
-    expect(await service.findForCase(caseId)).toEqual([refund]);
+    const stored: Partial<typeof refund> = { ...refund }; delete stored.envioFinanzas;
+    expect(await service.findForCase(caseId)).toEqual([stored]);
     expect((await db.query('SELECT estado FROM reclamo WHERE id_reclamo=$1', [caseId]))[0].estado).toBe('Aprobado');
   });
 
@@ -112,7 +114,7 @@ databaseSuite('HU-10: persistencia, referencias y concurrencia de reembolsos', (
       await expect(db.query('INSERT INTO reembolso(id_reclamo,monto_reembolsado) VALUES ($1,$2)',
         [caseId, amount])).rejects.toThrow();
     }
-    await service.create(caseId, { amount: '0.01' });
+    await service.create(caseId, { amount: '1' });
     await expect(db.query('INSERT INTO reembolso(id_reclamo,monto_reembolsado) VALUES ($1,10)', [caseId]))
       .rejects.toThrow();
   });
@@ -132,12 +134,12 @@ databaseSuite('HU-10: persistencia, referencias y concurrencia de reembolsos', (
 
   it('bloquea reembolsos en casos de Cambio y exige devolución previa en casos de Devolución', async () => {
     const exchangeCase = await caseWithStatus('Aprobado');
-    await db.query("INSERT INTO postventa_registro(id_reclamo, tipo) VALUES ($1, 'Cambio')", [exchangeCase]);
+    await db.query("INSERT INTO registro(id_reclamo, tipo) VALUES ($1, 'Cambio')", [exchangeCase]);
     await expect(service.create(exchangeCase, { amount: '100' })).rejects.toMatchObject({ status: 400 });
 
     const returnCase = await caseWithStatus('Aprobado');
-    await db.query("INSERT INTO postventa_registro(id_reclamo, tipo) VALUES ($1, 'Devolución')", [returnCase]);
-    await db.query('INSERT INTO postventa_registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, 30)', [returnCase]);
+    await db.query("INSERT INTO registro(id_reclamo, tipo) VALUES ($1, 'Devolución')", [returnCase]);
+    await db.query('INSERT INTO registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, 30)', [returnCase]);
     await expect(service.create(returnCase, { amount: '100' })).rejects.toMatchObject({ status: 400 });
 
     await db.query(

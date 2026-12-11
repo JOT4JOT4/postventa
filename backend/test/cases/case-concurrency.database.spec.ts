@@ -81,6 +81,6 @@ databaseSuite('Evaluación y concurrencia con PostgreSQL real', () => {
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     const failure = results.find(result => result.status === 'rejected') as PromiseRejectedResult;
     expect(failure.reason).toMatchObject({ status: 409 });
-    expect((await db.query('SELECT count(*) FROM postventa_resolucion WHERE id_reclamo=$1', [id]))[0].count).toBe('1');
+    expect((await db.query('SELECT count(*) FROM resolucion WHERE id_reclamo=$1', [id]))[0].count).toBe('1');
   });
 });

@@ -30,7 +30,9 @@ export function databaseOptions(read: EnvironmentReader): PostgresConnectionOpti
     database: requiredValue(read, 'DATABASE_NAME'),
     username: requiredValue(read, 'DATABASE_USER'),
     password: requiredValue(read, 'DATABASE_PASSWORD'),
-    ...(schema ? { schema } : {}),
+    // Con un esquema propio, las consultas SQL sin calificar deben resolverse en él.
+    // Neon solo acepta este parámetro en la conexión directa (host sin "-pooler").
+    ...(schema ? { schema, extra: { options: `-c search_path=${schema},public` } } : {}),
     ssl: ssl === 'true' ? { rejectUnauthorized: true } : false,
     synchronize: false,
   };

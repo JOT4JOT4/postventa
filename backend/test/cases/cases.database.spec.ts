@@ -25,9 +25,9 @@ databaseSuite('HU-04: persistencia PostgreSQL de gestión de reclamos', () => {
       VALUES (10, 20, $1, 'Abierto') RETURNING id_reclamo
     `, [validInput.reason]);
     caseId = result[0].id_reclamo;
-    await db.query(`INSERT INTO postventa_registro(id_reclamo, tipo) VALUES ($1, $2)`, [caseId, validInput.type]);
-    await db.query(`INSERT INTO postventa_registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, 30)`, [caseId]);
-    await db.query(`INSERT INTO postventa_historial(id_reclamo, estado_anterior, estado_nuevo, nota)
+    await db.query(`INSERT INTO registro(id_reclamo, tipo) VALUES ($1, $2)`, [caseId, validInput.type]);
+    await db.query(`INSERT INTO registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, 30)`, [caseId]);
+    await db.query(`INSERT INTO historial(id_reclamo, estado_anterior, estado_nuevo, nota)
       VALUES ($1, NULL, 'Abierto', 'Registro de prueba HU-04')`, [caseId]);
   });
 

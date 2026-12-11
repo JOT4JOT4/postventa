@@ -6,7 +6,7 @@ import { createSharedFixture } from '../requests/shared-schema.fixture';
 databaseSuite('Recuperación no destructiva de historial previo', () => {
   let db: DataSource;
   beforeAll(async () => {
-    db = await openTestDatabase('history_migration');
+    db = await openTestDatabase('history_migration', 1793088000000);
     await createSharedFixture(db);
     await db.runMigrations();
   });

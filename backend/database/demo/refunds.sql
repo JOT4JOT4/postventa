@@ -9,21 +9,21 @@ WITH nuevos AS (
 )
 INSERT INTO nuevos_casos_reembolso SELECT id_reclamo FROM nuevos;
 
-INSERT INTO postventa_registro(id_reclamo,tipo,fecha_registro)
+INSERT INTO registro(id_reclamo,tipo,fecha_registro)
 SELECT id, 'Reembolso', CURRENT_TIMESTAMP - interval '2 days' FROM nuevos_casos_reembolso;
 
-INSERT INTO postventa_registro_producto(id_reclamo,id_detalle_ped)
+INSERT INTO registro_producto(id_reclamo,id_detalle_ped)
 SELECT n.id, (SELECT min(d.id_detalle_ped) FROM detalle_pedido d
   JOIN venta v ON v.id_pedido=d.id_pedido WHERE v.id_venta=r.id_venta)
 FROM nuevos_casos_reembolso n JOIN reclamo r ON r.id_reclamo=n.id;
 
-INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
+INSERT INTO historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
 SELECT id, NULL, 'Abierto', 'Registro ficticio para HU-10', CURRENT_TIMESTAMP - interval '2 days'
 FROM nuevos_casos_reembolso;
-INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
+INSERT INTO historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
 SELECT id, 'Abierto', 'En revisión', 'Revisión ficticia para HU-10', CURRENT_TIMESTAMP - interval '1 day'
 FROM nuevos_casos_reembolso;
-INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
+INSERT INTO historial(id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio)
 SELECT id, 'En revisión', 'Aprobado', 'Aprobación ficticia para HU-10', CURRENT_TIMESTAMP
 FROM nuevos_casos_reembolso;
 

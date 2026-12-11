@@ -5,8 +5,8 @@
 | Archivo | Rol |
 |---|---|
 | `case.types.ts` | `CaseStatus`: enum de 5 estados. `STATUS_TRANSITIONS`: mapa de transiciones permitidas. `TERMINAL_STATUSES`: `Rechazado` y `Cerrado`. |
-| `case-resolution.entity.ts` | Entidad TypeORM para `postventa_resolucion` (1:1 con `reclamo`). |
-| `case-history.entity.ts` | Entidad TypeORM para `postventa_historial`; registra cada cambio de estado con fecha y, desde HU-15, `userId`/`userName` (`usuario_id`/`usuario_nombre`, opcionales). |
+| `case-resolution.entity.ts` | Entidad TypeORM para `resolucion` (1:1 con `reclamo`). |
+| `case-history.entity.ts` | Entidad TypeORM para `historial`; registra cada cambio de estado con fecha y, desde HU-15, `userId`/`userName` (`usuario_id`/`usuario_nombre`, opcionales). |
 | `update-case-status.dto.ts` | DTO para `PATCH /:id/estado`: `status` (requerido), `description`, `reason` y `note` (opcionales, recortados; `note` obligatorio si se rechaza). |
 | `resolve-case.dto.ts` | DTO para `POST /:id/resolucion`: `resolution` (1–4000 chars). |
 | `cases.service.ts` | `findAll(filters)` (HU-12/HU-13), `findById`, `updateStatus`, `resolve`, `getHistory`. Opera sobre la tabla `reclamo` reutilizando `RequestEntity` sin duplicar la entidad. |
@@ -25,9 +25,9 @@
 
 `GET /postventa/solicitudes` no pagina. Sin parámetros responde 200 con un arreglo
 (vacío si no hay casos) de `{ id, type, status, createdAt, purchaseId, customerId }`.
-`findAll()` usa una sola consulta `reclamo LEFT JOIN postventa_registro`, ordenada por
+`findAll()` usa una sola consulta `reclamo LEFT JOIN registro`, ordenada por
 `fecha_registro` descendente (sin fecha al final) e `id_reclamo` descendente.
-`type` y `createdAt` son `null` cuando el caso no tiene fila en `postventa_registro`
+`type` y `createdAt` son `null` cuando el caso no tiene fila en `registro`
 (por ejemplo, filas de `reclamo` previas a Postventa); no se completan con valores
 supuestos. Si la BD falla responde 503 con un mensaje genérico, sin detalles internos.
 El detalle de cada caso se obtiene con el `GET /postventa/solicitudes/:id` existente.
@@ -39,7 +39,7 @@ El detalle de cada caso se obtiene con el `GET /postventa/solicitudes/:id` exist
 | Parámetro | Valor | Efecto |
 |---|---|---|
 | `id` | Entero 1–2147483647 (mismas reglas que `PositiveIdPipe`) | Solo el caso con ese `id_reclamo`. |
-| `type` | `Reclamo`, `Cambio`, `Devolución` o `Reembolso` (exacto) | Casos con ese tipo en `postventa_registro`; excluye los casos sin tipo registrado. |
+| `type` | `Reclamo`, `Cambio`, `Devolución` o `Reembolso` (exacto) | Casos con ese tipo en `registro`; excluye los casos sin tipo registrado. |
 | `status` | `Abierto`, `En revisión`, `Aprobado`, `Rechazado` o `Cerrado` (exacto) | Casos con ese estado actual en `reclamo`. |
 
 Ejemplo: `GET /postventa/solicitudes?type=Cambio&status=En%20revisi%C3%B3n`. Los criterios se
@@ -70,7 +70,7 @@ autenticado que lo produjo (`usuario_id` = claim `sub`, `usuario_nombre` = nombr
 
 ## Migración relacionada
 
-`../database/migrations/1793000000000-AddCaseManagement.ts` agrega `descripcion` a `reclamo`, la restricción `CHECK` de estados, las tablas `postventa_resolucion` y `postventa_historial`, y el evento inicial del historial para cada reclamo existente.
+`../database/migrations/1793000000000-AddCaseManagement.ts` agrega `descripcion` a `reclamo`, la restricción `CHECK` de estados, las tablas de resolución e historial (renombradas por `1797300000000-AlignErpSchemaNames.ts`), y el evento inicial del historial para cada reclamo existente.
 
 ## Separación de responsabilidades
 
@@ -84,3 +84,5 @@ La evaluación utiliza el cambio a `Aprobado` o `Rechazado` y el historial para 
 Las ediciones de datos y la resolución también están protegidas por el bloqueo del caso. Una consulta fallida del historial devuelve 503 sin exponer SQL.
 
 Para HU-18, `CaseWriter.updateStatus` y `resolve` registran los instantes con `clock_timestamp()` de PostgreSQL, después de bloquear el caso y dentro de la transacción existente. `resolve` recupera la resolución persistida y devuelve el contrato habitual. No se cambian transiciones ni condiciones de cierre. La fecha de término proviene del evento terminal; la fecha de registro de la resolución permanece separada. La fuente de consulta está documentada en `../database/KPI_SOURCE.md`.
+
+El cierre llama a `verifyExchangeCompletion` dentro de `CaseWriter.updateStatus`, después de bloquear el caso y antes de persistir estado/historial. Los cambios de producto requieren registro único, evidencia de despacho del pedido correcto y confirmación explícita del contrato con Inventario. Un rechazo revierte la transacción.

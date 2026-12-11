@@ -32,7 +32,7 @@ export function RefundSection({ caseId, status, canManage = true, stepNumber = '
           <p role="status">Solicitud de reembolso #{form.refund.id} · <strong>{form.refund.status}</strong></p>
           <dl className="info-grid">
             <div><dt>Monto solicitado</dt><dd>{Number(form.refund.amount).toLocaleString('es-CL', {
-              minimumFractionDigits: 2, maximumFractionDigits: 2,
+              style: 'currency', currency: 'CLP', maximumFractionDigits: 0,
             })}</dd></div>
             <div><dt>Caso</dt><dd>#{form.refund.caseId}</dd></div>
             <div><dt>Compra original</dt><dd>#{form.refund.purchaseId}</dd></div>
@@ -46,10 +46,10 @@ export function RefundSection({ caseId, status, canManage = true, stepNumber = '
         <form className="refund-form" onSubmit={event => { event.preventDefault(); void form.submit(); }}>
           <div className="field-group">
             <label htmlFor="refund-amount">Monto a reembolsar</label>
-            <input id="refund-amount" type="text" inputMode="decimal" required maxLength={16}
+            <input id="refund-amount" type="text" inputMode="numeric" required maxLength={13}
               value={form.amount} disabled={form.busy} aria-describedby="refund-amount-help"
               onChange={event => form.setAmount(event.target.value)} />
-            <small id="refund-amount-help">Sin separador de miles; se admite punto o coma y hasta dos decimales.</small>
+            <small id="refund-amount-help">Pesos chilenos enteros, sin puntos ni decimales. Se informa a Finanzas al registrar.</small>
           </div>
           <div className="card-actions"><button type="submit" className="primary-button"
             disabled={form.busy || !form.amount.trim()}>Registrar solicitud de reembolso</button></div>

@@ -11,9 +11,9 @@ databaseSuite('HU-18: conservación y calidad de los antecedentes para indicador
     const [legacy] = await db.query(`INSERT INTO reclamo(id_venta,id_cliente,motivo,estado)
       VALUES (10,20,'Caso histórico ficticio','Cerrado') RETURNING id_reclamo`);
     const id = legacy.id_reclamo;
-    await db.query(`INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo,nota)
+    await db.query(`INSERT INTO historial(id_reclamo,estado_anterior,estado_nuevo,nota)
       VALUES ($1,NULL,'Cerrado','Estado conocido al migrar, fecha original desconocida')`, [id]);
-    await db.query(`INSERT INTO postventa_resolucion(id_reclamo,resolucion)
+    await db.query(`INSERT INTO resolucion(id_reclamo,resolucion)
       VALUES ($1,'Resultado histórico conocido')`, [id]);
     const row = await readKpiCase(db, id);
     expect(row).toMatchObject({ fecha_registro: null, tipo_solicitud: null, fecha_cierre: null,
@@ -38,7 +38,7 @@ databaseSuite('HU-18: conservación y calidad de los antecedentes para indicador
 
   it('identifica historial faltante sin reconstruirlo con la fecha de consulta', async () => {
     const record = await registerKpiCase(db);
-    await db.query('DELETE FROM postventa_historial WHERE id_reclamo=$1', [record.id]);
+    await db.query('DELETE FROM historial WHERE id_reclamo=$1', [record.id]);
     const row = await readKpiCase(db, record.id);
     expect(row).toMatchObject({ cantidad_eventos: '0', fecha_primera_revision: null, datos_completos: false });
     expect(row.observaciones_datos).toEqual(expect.arrayContaining([
@@ -48,14 +48,14 @@ databaseSuite('HU-18: conservación y calidad de los antecedentes para indicador
 
   it('identifica eventos anteriores al ingreso sin producir tiempos negativos silenciosos', async () => {
     const record = await registerKpiCase(db);
-    await db.query(`UPDATE postventa_historial SET fecha_cambio=(SELECT fecha_registro-interval '1 hour'
-      FROM postventa_registro WHERE id_reclamo=$1) WHERE id_reclamo=$1`, [record.id]);
+    await db.query(`UPDATE historial SET fecha_cambio=(SELECT fecha_registro-interval '1 hour'
+      FROM registro WHERE id_reclamo=$1) WHERE id_reclamo=$1`, [record.id]);
     expect((await readKpiCase(db, record.id)).observaciones_datos).toContain('fechas_inconsistentes');
   });
 
   it('identifica una cadena de estados discontinua', async () => {
     const record = await registerKpiCase(db);
-    await db.query(`INSERT INTO postventa_historial(id_reclamo,estado_anterior,estado_nuevo)
+    await db.query(`INSERT INTO historial(id_reclamo,estado_anterior,estado_nuevo)
       VALUES ($1,'Aprobado','Cerrado')`, [record.id]);
     await db.query("UPDATE reclamo SET estado='Cerrado' WHERE id_reclamo=$1", [record.id]);
     expect((await readKpiCase(db, record.id)).observaciones_datos).toContain('historial_inconsistente');
@@ -63,7 +63,7 @@ databaseSuite('HU-18: conservación y calidad de los antecedentes para indicador
 
   it('identifica una resolución sin estado terminal', async () => {
     const record = await registerKpiCase(db);
-    await db.query(`INSERT INTO postventa_resolucion(id_reclamo,resolucion)
+    await db.query(`INSERT INTO resolucion(id_reclamo,resolucion)
       VALUES ($1,'Resultado incoherente de prueba')`, [record.id]);
     expect((await readKpiCase(db, record.id)).observaciones_datos).toContain('resolucion_sin_estado_terminal');
   });

@@ -59,10 +59,10 @@ databaseSuite('HU-12: consulta de casos mediante HTTP y PostgreSQL', () => {
 
     beforeAll(async () => {
       older = await insertCase(10, 20, 'Abierto');
-      await db.query(`INSERT INTO postventa_registro(id_reclamo, tipo, fecha_registro)
+      await db.query(`INSERT INTO registro(id_reclamo, tipo, fecha_registro)
         VALUES ($1, 'Cambio', '2026-10-20T10:00:00Z')`, [older]);
       newer = await insertCase(11, 21, 'En revisión');
-      await db.query(`INSERT INTO postventa_registro(id_reclamo, tipo, fecha_registro)
+      await db.query(`INSERT INTO registro(id_reclamo, tipo, fecha_registro)
         VALUES ($1, 'Devolución', '2026-10-24T10:00:00Z')`, [newer]);
       withoutRegistration = await insertCase(12, 20, 'Abierto');
     });

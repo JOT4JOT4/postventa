@@ -24,7 +24,6 @@ databaseSuite('HU-06: datos y referencias de devoluciones en PostgreSQL', () => 
   });
   afterEach(() => jest.restoreAllMocks());
   afterAll(async () => closeTestDatabase(db));
-
   it('persiste producto canónico, cantidad, fecha sin zona horaria y motivo asociados al caso', async () => {
     const caseId = await createReturnCase(db);
     const record = await service.create(caseId, returnInput);
@@ -42,7 +41,6 @@ databaseSuite('HU-06: datos y referencias de devoluciones en PostgreSQL', () => 
     await expect(service.create(caseId, returnInput)).rejects.toMatchObject({ status: 400 });
     expect((await service.findForCase(caseId)).returns).toEqual([]);
   });
-
   it('identifica casos inexistentes', async () => {
     await expect(service.create(2147483647, returnInput)).rejects.toMatchObject({ status: 404 });
     await expect(service.findForCase(2147483647)).rejects.toMatchObject({ status: 404 });
@@ -52,7 +50,6 @@ databaseSuite('HU-06: datos y referencias de devoluciones en PostgreSQL', () => 
     const caseId = await createReturnCase(db);
     await expect(service.create(caseId, { ...returnInput, purchaseItemId })).rejects.toMatchObject({ status: 400 });
   });
-
   it('no acepta una relación preexistente inconsistente con la venta original', async () => {
     const caseId = await createReturnCase(db, 'Aprobado', 32);
     await expect(service.create(caseId, { ...returnInput, purchaseItemId: 32 })).rejects.toMatchObject({ status: 400 });
@@ -147,7 +144,7 @@ databaseSuite('HU-06: datos y referencias de devoluciones en PostgreSQL', () => 
 
   it('rechaza registrar devolución física cuando el caso es de tipo Reembolso', async () => {
     const caseId = await createReturnCase(db, 'Aprobado');
-    await db.query("INSERT INTO postventa_registro(id_reclamo, tipo) VALUES ($1, 'Reembolso')", [caseId]);
+    await db.query("INSERT INTO registro(id_reclamo, tipo) VALUES ($1, 'Reembolso')", [caseId]);
     await expect(service.create(caseId, returnInput)).rejects.toMatchObject({ status: 400 });
   });
 });

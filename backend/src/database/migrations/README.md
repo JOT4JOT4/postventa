@@ -60,12 +60,26 @@ IDs de casos antiguos con los de las tablas compartidas.
 
 ## Registro de devoluciones — HU-06
 
-`1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `detalle_pedido.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
+`1794652801000-CreateProductReturns.ts`: `up(runner)` crea únicamente `devolucion`, con ID entero generado, UNIQUE por caso, referencias restrictivas al caso/producto/línea y FK compuesta a las líneas asociadas al caso. Exige cantidad positiva, fecha DATE y motivo no vacío de hasta 2000 caracteres. Índice sobre la línea original para consultar cantidades acumuladas. `down()` exige conciliación manual para conservar datos. La aplicación lee `erp_compra_linea.cantidad`; la fuente externa debe aportar ese campo. La migración no altera tablas de otros módulos.
 
 ## Historial con usuario — HU-15
 
-`1797100000000-AddHistoryUser.ts`: `up(runner)` agrega a `postventa_historial` las columnas `usuario_id` y `usuario_nombre`, ambas `varchar(255) NULL`, sin modificar migraciones anteriores ni filas existentes (quedan sin usuario). `down(runner)` elimina solo esas dos columnas. **Solo modelo local:** la base compartida (Neon) usa otros nombres (`postventa.historial`) y no debe migrarse con este archivo; su equivalente debe acordarse con el equipo antes de aplicarlo allí. La vista `postventa_datos_kpi` fija sus columnas al crearse y no depende de las nuevas; si se recreara después de esta migración, revertirla exigiría recrear antes la vista.
+`1797100000000-AddHistoryUser.ts`: `up(runner)` agrega a `postventa_historial` las columnas `usuario_id` y `usuario_nombre`, ambas `varchar(255) NULL`, sin modificar migraciones anteriores ni filas existentes (quedan sin usuario). `down(runner)` elimina solo esas dos columnas. **Solo modelo local:** la base compartida (Neon) usa otros nombres (`postventa.historial`) y no debe migrarse con este archivo; el script de Neon agrega las columnas equivalentes. La vista `postventa_datos_kpi` fija sus columnas al crearse y no depende de las nuevas; si se recreara después de esta migración, revertirla exigiría recrear antes la vista.
 
 ## Información para indicadores — HU-18
 
 `1796688000000-CreateKpiSource.ts`: `up(runner)` crea `postventa_datos_kpi` en el esquema configurado usando `../kpi-source.ts`. Expone clasificación, estados, hitos, resultado y tratamientos ya registrados, sin duplicar casos ni fabricar fechas antiguas. `down(runner)` elimina únicamente la vista y conserva los datos originales. Ver el diccionario en `../KPI_SOURCE.md`. No calcula los indicadores ni crea el dashboard de HU-19.
+
+`1797200000000-CreateProductExchanges.ts` crea la tabla local `cambio_producto`, su ID generado, vínculo único con el caso, producto canónico y justificación. `up(runner)` recibe el QueryRunner local y devuelve `Promise<void>`; no escribe tablas de otros módulos. `down()` requiere conciliación manual para no eliminar trazabilidad. En Neon, las restricciones se aplican mediante el script de integración.
+
+## Alineación de nombres con el ERP
+
+`1797300000000-AlignErpSchemaNames.ts` renombra `postventa_registro` a `registro`,
+`postventa_registro_producto` a `registro_producto`, `postventa_historial` a
+`historial` y `postventa_resolucion` a `resolucion`. `up(runner)` recrea
+`postventa_datos_kpi` con los nombres vigentes y crea `erp_compra` y
+`erp_compra_linea` sobre los maestros locales. `down(runner)` elimina las vistas
+de compras y restaura los nombres y la definición anterior de la vista KPI.
+
+Para preparar Neon usa `03_integracion_postventa.sql` según la
+[guía de persistencia](../README.md#neon).

@@ -19,3 +19,9 @@ Ejecutar `npm test -- --runInBand test/cases` desde backend. Las suites PostgreS
 - `case-flow.database.spec.ts`: flujo HTTP real para cada uno de los cuatro tipos, registro, consulta, rechazo inválido, evaluación, historial y resolución única con PostgreSQL.
 
 - `case-identifiers.http.spec.ts`: prueba detalle, historial, actualización y resolución con IDs negativos, cero, fracciones, texto, valores fuera de INT y límites válidos. Comprueba respuesta 400 sin invocar persistencia y conversión a número para entradas válidas. Usa el controlador y pipe reales con un doble de `CasesService`.
+
+La fixture de `case-history-user.database.spec.ts` utiliza `AuthenticatedUser` completo, incluidos los roles canónicos vigentes, para verificar el historial con el acceso Bearer actual.
+
+La prueba de reversión de HU-15 en `case-history-user.database.spec.ts` usa un
+esquema temporal con migraciones hasta `1797100000000`, para comprobar la
+eliminación de columnas antes de que la vista KPI se vuelva a crear.

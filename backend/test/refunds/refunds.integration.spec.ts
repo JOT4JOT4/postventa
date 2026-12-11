@@ -6,6 +6,7 @@ import { AuthGuard } from '../../src/auth/auth.guard';
 import { RolesGuard } from '../../src/auth/roles.guard';
 import { RefundsController } from '../../src/refunds/refunds.controller';
 import { RefundsService } from '../../src/refunds/refunds.service';
+import { FinanceRefundPublisher } from '../../src/refunds/finance-refund.publisher';
 import { RequestsService } from '../../src/requests/requests.service';
 import { DatabasePurchaseGateway } from '../../src/requests/database-purchase.gateway';
 import { CasesService } from '../../src/cases/cases.service';
@@ -33,6 +34,7 @@ databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
       controllers: [RefundsController],
       providers: [
         RefundsService,
+        FinanceRefundPublisher,
         { provide: DataSource, useValue: db },
         AuthGuard,
         RolesGuard,
@@ -51,18 +53,19 @@ databaseSuite('HU-10: HTTP conectado al caso, compra y PostgreSQL', () => {
 
   it('requiere aprobación, registra el monto y permite recuperar todos sus antecedentes', async () => {
     const path = `/postventa/solicitudes/${caseId}/reembolsos`;
-    await request(app.getHttpServer()).post(path).send({ amount: '1234.56' }).expect(400);
+    await request(app.getHttpServer()).post(path).send({ amount: '1234' }).expect(400);
     await cases.updateStatus(caseId, { status: CaseStatus.InReview });
     await cases.updateStatus(caseId, { status: CaseStatus.Approved });
-    const created = await request(app.getHttpServer()).post(path).send({ amount: '1234.56' }).expect(201);
+    const created = await request(app.getHttpServer()).post(path).send({ amount: '1234' }).expect(201);
     expect(created.body).toMatchObject({ caseId, purchaseId: 10, customerId: 20,
-      amount: '1234.56', status: 'Pendiente' });
+      amount: '1234.00', status: 'Pendiente', envioFinanzas: 'no_configurado' });
+    const registered = { ...created.body }; delete registered.envioFinanzas;
     const stored = await request(app.getHttpServer()).get(path).expect(200);
-    expect(stored.body).toEqual([created.body]);
+    expect(stored.body).toEqual([registered]);
     const detail = await request(app.getHttpServer())
       .get(`/api/postventa/reembolsos/${created.body.id}`).expect(200);
     expect(detail.body).toMatchObject({
-      id: created.body.id, id_venta: 10, id_pedido: 100, monto: '1234.56',
+      id: created.body.id, id_venta: 10, id_pedido: 100, monto: '1234.00',
       estado: 'Pendiente', motivo: 'Solicitud ficticia de reembolso.',
     });
     expect(detail.body.fecha_solicitud).toBeTruthy();
