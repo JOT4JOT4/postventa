@@ -64,8 +64,6 @@ export class ReturnsService {
       }
       // Serializa las devoluciones de una misma línea, incluso desde casos distintos.
       await manager.query('SELECT pg_advisory_xact_lock(1794652802, $1)', [input.purchaseItemId]);
-      await manager.query('SELECT id_detalle_ped FROM erp_compra_linea WHERE id_detalle_ped=$1 FOR SHARE',
-        [input.purchaseItemId]);
       const product = (await readReturnProducts(manager, caseId))
         .find(item => item.purchaseItemId === input.purchaseItemId);
       if (!product) throw new BadRequestException('El producto debe pertenecer a la compra y estar asociado al caso.');

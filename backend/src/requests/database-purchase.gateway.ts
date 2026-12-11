@@ -15,7 +15,6 @@ export class DatabasePurchaseGateway extends PurchaseGateway {
                  c.id_cliente AS "customerId", c.nombre_cliente AS "customerName"
           FROM erp_compra c
           WHERE c.id_compra = $1
-          ${transaction ? 'FOR SHARE OF c' : ''}
         `, [id]);
       if (!sales.length) return null;
       const sale = sales[0];
@@ -25,7 +24,6 @@ export class DatabasePurchaseGateway extends PurchaseGateway {
         FROM erp_compra_linea l
         WHERE l.id_pedido = $1
         ORDER BY l.id_detalle_ped
-        ${transaction ? 'FOR SHARE OF l' : ''}
       `, [sale.orderId]);
       return { id: sale.id, customer: { id: sale.customerId, name: sale.customerName }, items };
     } catch {
