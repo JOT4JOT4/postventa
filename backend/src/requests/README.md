@@ -20,7 +20,7 @@ No representan la ejecución de un cambio, devolución o reembolso.
 | Archivo | Funciones, entradas, salidas y dependencias |
 | --- | --- |
 | `request.types.ts` | `RequestType`: cuatro tipos. `INITIAL_STATUS`: Abierto. `Purchase`: proyección interna de venta, cliente y líneas. `PurchaseGateway.findById(id, manager?)` retorna la compra o null; acepta el administrador de la transacción de registro. |
-| `database-purchase.gateway.ts` | `DatabasePurchaseGateway.findById` consulta ambas vistas con parámetros SQL. Durante el registro usa `FOR SHARE` hasta terminar la transacción. Si la BD falla responde 503 sin detalles internos. |
+| `database-purchase.gateway.ts` | `DatabasePurchaseGateway.findById` consulta ambas vistas con parámetros SQL. No bloquea filas de los maestros: son tablas de otros módulos sobre las que Postventa solo tiene lectura. Si la BD falla responde 503 sin detalles internos. |
 | `create-request.dto.ts` | `CreateRequestDto`: valida ID entero positivo de compra, 1–100 líneas distintas, tipo y motivo de 1–2000 caracteres. Recorta espacios. Los límites son técnicos. |
 | `request.entity.ts` | `RequestEntity`: los cinco campos de `reclamo`; su ID se genera en PostgreSQL. |
 | `request-registration.entity.ts` | `RequestRegistrationEntity`: tipo y fecha en `registro`, vinculados uno a uno por `id_reclamo`. |
