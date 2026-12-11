@@ -103,6 +103,8 @@ Las pruebas de PostgreSQL requieren `POSTVENTA_TEST_DATABASE_URL` apuntando a un
 - `frontend/src/requests/`: formulario de registro.
 - `frontend/src/cases/`: listado, detalle y formularios de gestión.
 - `frontend/src/returns/`: formulario y consulta de devoluciones HU-06.
+- `backend/src/powerbi/`: endpoint protegido de configuración de Power BI Embedded.
+- `frontend/src/modules/postventa/pages/IndicadoresPostventa.tsx`: pestaña del informe de Postventa.
 - `frontend/test/`: pruebas de interacción y navegación.
 - `compose.yaml`: entorno local reproducible; `backend/Dockerfile` incluye el ejecutor y SQL demo; el frontend conserva su entorno Vite.
 - `shared-schema.sql`: maestros mínimos ficticios, inserciones repetibles sin sobrescribir filas existentes.
@@ -168,6 +170,10 @@ Pruebas específicas: `npm test --prefix backend -- --runInBand test/returns` y 
 ## Identidad visual
 
 La interfaz de Postventa utiliza la marca LesGo, cabecera roja con remate de bloques, logotipo amarillo, fuentes y controles coherentes con E-commerce y Compras. Incluye registro, listado, gestión de casos, devoluciones y reembolsos. La navegación y las funciones existentes se conservan. Ver `frontend/src/layout/README.md` y `frontend/src/styles/README.md` para componentes, tokens y comportamiento adaptable.
+
+## Indicadores Power BI
+
+La pestaña `#/indicadores` permite a Coordinadores y Administradores insertar el informe mediante Power BI Embedded (App owns data). El endpoint autenticado `GET /powerbi/postventa/embed-config` usa un service principal en el backend para consultar el informe y generar un embed token de solo lectura; el secreto de cliente nunca se expone al frontend. Configurar `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID` en el entorno del backend (en Docker, en el `.env` de raíz). La aplicación de Microsoft Entra debe estar autorizada en el tenant de Power BI y tener acceso al workspace e informe; la configuración del tenant debe permitir que service principals usen las API de Power BI. Sin esa configuración la página presenta el error del servicio, no datos ficticios.
 
 ## Información para indicadores — HU-18
 

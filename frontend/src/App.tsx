@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AuthenticatedUser, closeSession, initializeSession } from './auth/auth-api';
 import { CaseList } from './cases/CaseList';
 import { CaseManagement } from './cases/CaseManagement';
 import { RegistrationForm } from './requests/RegistrationForm';
 import { ModuleHeader } from './layout/ModuleHeader';
 
+const IndicadoresPostventa = lazy(() => import('./modules/postventa/pages/IndicadoresPostventa'));
+
 type Route =
   | { name: 'registration' }
   | { name: 'cases' }
   | { name: 'case'; id: number }
+  | { name: 'indicators' }
   | { name: 'not-found' };
 
 const MAX_CASE_ID = 2147483647;
@@ -23,6 +26,7 @@ function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/\/+$/, '');
   if (path === '') return { name: 'registration' };
   if (path === '/casos') return { name: 'cases' };
+  if (path === '/indicadores') return { name: 'indicators' };
   const match = /^\/casos\/([^/]+)$/.exec(path);
   const id = match ? parseCaseId(match[1]) : null;
   return id !== null ? { name: 'case', id } : { name: 'not-found' };
@@ -111,10 +115,13 @@ function App() {
     );
   }
 
-  const section = route.name === 'registration' ? 'registration' : route.name === 'not-found' ? null : 'cases';
+  const canViewIndicators = user.role === 'Administrador' || user.role === 'Coordinador';
+  const section = route.name === 'registration' ? 'registration'
+    : route.name === 'indicators' ? 'indicators'
+      : route.name === 'not-found' ? null : 'cases';
   return (
     <div className="app-shell">
-      <ModuleHeader activeSection={section} />
+      <ModuleHeader activeSection={section} canViewIndicators={canViewIndicators} />
       <div className="flex items-center justify-end gap-3 bg-[#16203a] px-[5vw] py-2 text-sm text-[#d8deea]">
         <span aria-label="Usuario autenticado">
           {user.name} · {user.role}
@@ -135,6 +142,15 @@ function App() {
       {route.name === 'case' && (
         <CaseManagement key={route.id} caseId={route.id} canManage={user.role !== 'Operador'}
           onBack={() => navigate('#/casos')} />
+      )}
+      {route.name === 'indicators' && (
+        <Suspense fallback={
+          <main id="main-content" tabIndex={-1} className="postventa-page">
+            <p className="indicators-message" role="status">Cargando módulo de indicadores…</p>
+          </main>
+        }>
+          <IndicadoresPostventa canView={canViewIndicators} />
+        </Suspense>
       )}
       {route.name === 'not-found' && (
         <main id="main-content" tabIndex={-1} className="postventa-page">

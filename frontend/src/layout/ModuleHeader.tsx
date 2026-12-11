@@ -1,10 +1,11 @@
 import './module-header.css';
 
 interface Props {
-  activeSection: 'registration' | 'cases' | null;
+  activeSection: 'registration' | 'cases' | 'indicators' | null;
+  canViewIndicators?: boolean;
 }
 
-export function ModuleHeader({ activeSection }: Props) {
+export function ModuleHeader({ activeSection, canViewIndicators = false }: Props) {
   return (
     <header className="lesgo-header">
       <a className="skip-link" href="#main-content" onClick={event => {
@@ -21,6 +22,11 @@ export function ModuleHeader({ activeSection }: Props) {
             Registrar solicitud
           </a>
           <a href="#/casos" aria-current={activeSection === 'cases' ? 'page' : undefined}>Casos</a>
+          {canViewIndicators && (
+            <a href="#/indicadores" aria-current={activeSection === 'indicators' ? 'page' : undefined}>
+              Indicadores
+            </a>
+          )}
         </nav>
         <span className="lesgo-header-note">Atención después de la compra</span>
       </div>

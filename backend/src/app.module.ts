@@ -8,6 +8,7 @@ import { databaseOptions } from './database/database-options';
 import { RefundsModule } from './refunds/refunds.module';
 import { ReturnsModule } from './returns/returns.module';
 import { ExchangesModule } from './exchanges/exchanges.module';
+import { PowerBIModule } from './powerbi/powerbi.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ExchangesModule } from './exchanges/exchanges.module';
     CasesModule,
     RefundsModule,
     ReturnsModule,
+    PowerBIModule,
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
