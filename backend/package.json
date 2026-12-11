@@ -22,6 +22,7 @@
     "demo:seed": "ts-node src/database/demo-runner.ts seed"
   },
   "dependencies": {
+    "@azure/msal-node": "^3.7.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",

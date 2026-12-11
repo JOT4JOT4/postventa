@@ -36,4 +36,8 @@ Fuera de Docker: `npm run build`, `npm run lint:check`, `npm test -- --runInBand
 
 Esta aplicación debe permanecer en desarrollo local con datos ficticios mientras no se implemente la identidad y los permisos de su sprint.
 
+## Power BI Embedded
+
+`src/powerbi/` expone `GET /powerbi/postventa/embed-config` solo para Coordinador y Administrador. El modo App owns data usa credenciales de service principal configuradas en `POWERBI_TENANT_ID`, `POWERBI_CLIENT_ID`, `POWERBI_CLIENT_SECRET`, `POWERBI_WORKSPACE_ID` y `POWERBI_REPORT_ID`. El backend entrega al frontend únicamente el embed token de visualización y sus metadatos; nunca devuelve el client secret ni el access token de Microsoft Entra.
+
 La construcción predeterminada del Dockerfile termina en el target `app`. El target `test` se selecciona explícitamente desde `compose.test.yaml`; construir la aplicación directamente no ejecuta las pruebas en lugar del servicio.

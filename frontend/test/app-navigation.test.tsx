@@ -57,6 +57,35 @@ describe('HU-12: navegación por hash (App)', () => {
     expect(nav).toContainElement(screen.getByRole('link', { name: 'Casos' }));
     expect(screen.getByRole('link', { name: 'Casos' })).toHaveAttribute('href', '#/casos');
     expect(screen.getByRole('link', { name: 'Registrar solicitud' })).toHaveAttribute('href', '#/');
+    expect(screen.getByRole('link', { name: 'Indicadores' })).toHaveAttribute('href', '#/indicadores');
+  });
+
+  it('oculta Indicadores del Operador', async () => {
+    userRole = 'Operador';
+    openAt('/');
+    await screen.findByRole('heading', { level: 1, name: 'Registrar solicitud' });
+    expect(screen.queryByRole('link', { name: 'Indicadores' })).not.toBeInTheDocument();
+  });
+
+  it('abre Indicadores para roles permitidos', async () => {
+    openAt('/#/indicadores');
+    expect(await screen.findByRole(
+      'heading',
+      { level: 1, name: 'Indicadores de Postventa' },
+      { timeout: 10000 },
+    )).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Indicadores' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('bloquea el acceso directo a Indicadores al Operador', async () => {
+    userRole = 'Operador';
+    openAt('/#/indicadores');
+    expect(await screen.findByRole(
+      'heading',
+      { level: 1, name: 'Acceso restringido' },
+      { timeout: 10000 },
+    )).toBeInTheDocument();
+    await waitFor(() => expect(requestedPaths()).not.toContain('/powerbi/postventa/embed-config'));
   });
 
   it('muestra el listado en #/casos, abre el detalle y vuelve al listado', async () => {
