@@ -12,8 +12,9 @@ databaseSuite('HU-18: migración de la fuente de indicadores', () => {
     const record = await registerKpiCase(db);
     const before = await readKpiCase(db, record.id);
     const runner = db.createQueryRunner();
-    await runner.connect();
+    await db.undoLastMigration();
     try {
+      await runner.connect();
       const migration = new CreateKpiSource1796688000000();
       await migration.down(runner);
       expect(await db.query('SELECT to_regclass($1) AS name', [kpiView(db)])).toEqual([{ name: null }]);
@@ -21,8 +22,12 @@ databaseSuite('HU-18: migración de la fuente de indicadores', () => {
         .toEqual([{ id_reclamo: record.id }]);
       await migration.up(runner);
       expect(await readKpiCase(db, record.id)).toEqual(before);
-      expect(await db.runMigrations()).toEqual([]);
-    } finally { await runner.release(); }
+    } finally {
+      await runner.release();
+      await db.runMigrations();
+    }
+    expect(await readKpiCase(db, record.id)).toEqual(before);
+    expect(await db.runMigrations()).toEqual([]);
   });
 
   it('es una fuente de lectura y no permite alterar el proceso desde la vista', async () => {

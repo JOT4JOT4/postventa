@@ -49,17 +49,17 @@ describe('HU-10: contrato HTTP de solicitudes de reembolso', () => {
     else process.env.FINANCE_CALLBACK_TOKEN = originalFinanceToken;
   });
 
-  it.each(['0.01', '1', '1.50', '9999999999999.99'])('acepta un monto decimal exacto: %s', async amount => {
+  it.each(['1', '1500', '9999999999999'])('acepta un monto entero en CLP: %s', async amount => {
     await request(app.getHttpServer()).post(path).send({ amount }).expect(201);
     expect(service.create).toHaveBeenCalledWith(7, expect.objectContaining({ amount }));
   });
 
   it('recorta espacios antes de registrar el monto', async () => {
-    await request(app.getHttpServer()).post(path).send({ amount: ' 10.00 ' }).expect(201);
-    expect(service.create).toHaveBeenCalledWith(7, expect.objectContaining({ amount: '10.00' }));
+    await request(app.getHttpServer()).post(path).send({ amount: ' 10 ' }).expect(201);
+    expect(service.create).toHaveBeenCalledWith(7, expect.objectContaining({ amount: '10' }));
   });
 
-  it.each(['0', '0.00', '-1', '', ' ', '1.001', '1e3', '1,50', 'NaN', 'Infinity',
+  it.each(['0', '0.00', '0.01', '1.50', '10.00', '-1', '', ' ', '1.001', '1e3', '1,50', 'NaN', 'Infinity',
     '10000000000000', 10, null, true, ['1']])('rechaza monto inválido %j antes de persistir', async amount => {
     await request(app.getHttpServer()).post(path).send({ amount }).expect(400);
     expect(service.create).not.toHaveBeenCalled();

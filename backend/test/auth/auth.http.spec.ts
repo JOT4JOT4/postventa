@@ -144,7 +144,7 @@ describe('SSO RRHH y autorización vigente de Postventa', () => {
     await request(app.getHttpServer())
       .post('/postventa/solicitudes/1/reembolsos')
       .set('Authorization', bearer(3))
-      .send({ amount: '10.00' })
+      .send({ amount: '10' })
       .expect(403);
     expect(refunds.create).not.toHaveBeenCalled();
   });
@@ -174,7 +174,7 @@ describe('SSO RRHH y autorización vigente de Postventa', () => {
     await request(app.getHttpServer())
       .post('/postventa/solicitudes/1/reembolsos')
       .set('Authorization', bearer(1))
-      .send({ amount: '10.00' })
+      .send({ amount: '10' })
       .expect(201);
   });
 

@@ -10,3 +10,7 @@ La carpeta verifica exclusivamente el registro y consulta de reembolsos de Postv
 Ejecutar desde backend `npm test -- --runInBand test/refunds`. Para persistencia, usar `POSTVENTA_TEST_DATABASE_URL` hacia la base exclusiva local terminada en `_test`; sin ella esas suites se omiten. Desde la raíz se recomienda `npm run test:docker:backend` y al finalizar `npm run test:docker:down`.
 
 El fixture compartido de `test/requests/database-fixture.ts` registra la entidad y la migración nuevas dentro del esquema temporal de cada suite. No se usan servicios de Finanzas ni bases del curso.
+
+`finance-access.http.spec.ts` verifica el GET sin credenciales y el callback con el encabezado de Finanzas, token incorrecto o configuración ausente. Utiliza credenciales ficticias y no contacta el módulo externo.
+
+`finance-refund.publisher.spec.ts` comprueba el sobre v1, el UUID estable, la validación del monto entero, la cabecera `X-Api-Key` y los resultados del envío con HTTP simulado.

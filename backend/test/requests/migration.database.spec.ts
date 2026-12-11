@@ -30,8 +30,8 @@ databaseSuite('HU-01: actualización del modelo sin pérdida de datos', () => {
     expect(await db.query('SELECT id_reclamo, motivo FROM reclamo')).toEqual([
       { id_reclamo: 500, motivo: 'Caso ficticio anterior' },
     ]);
-    expect(await db.query('SELECT tipo FROM postventa_registro')).toEqual([{ tipo: 'Cambio' }]);
-    expect(await db.query('SELECT id_detalle_ped FROM postventa_registro_producto'))
+    expect(await db.query('SELECT tipo FROM registro')).toEqual([{ tipo: 'Cambio' }]);
+    expect(await db.query('SELECT id_detalle_ped FROM registro_producto'))
       .toEqual([{ id_detalle_ped: 30 }]);
     expect(await db.query('SELECT id_peticion FROM peticion')).toEqual([{ id_peticion: 500 }]);
     const next = await db.query(`INSERT INTO reclamo(id_venta, id_cliente, motivo)
@@ -68,7 +68,8 @@ databaseSuite('HU-01: actualización del modelo sin pérdida de datos', () => {
     await expect(db.runMigrations()).rejects.toThrow();
     expect((await db.query('SELECT motivo FROM reclamo'))[0].motivo).toBe('Conservar este caso ficticio');
     expect((await db.query('SELECT id_peticion FROM peticion'))[0].id_peticion).toBe(500);
-    expect(await db.query("SELECT to_regclass('postventa_registro') AS name")).toEqual([{ name: null }]);
+    expect(await db.query(`SELECT to_regclass('postventa_registro') AS legacy,
+      to_regclass('registro') AS current`)).toEqual([{ legacy: null, current: null }]);
   });
 
   it('no copia un caso antiguo asociado al cliente incorrecto', async () => {

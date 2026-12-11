@@ -30,3 +30,5 @@ Ejecutar `npm test` desde frontend. No necesita un backend ni una base de datos.
 - `return-validation.test.ts`: fechas calendario válidas/inválidas, años bisiestos y valor inicial con día local.
 
 - `module-header.test.tsx`: verifica marca con destino al inicio, enlaces existentes, sección activa/inactiva y salto al contenido con teclado sin alterar la ruta por hash. Complementa las pruebas de navegación de la aplicación.
+
+`exchange-stock.test.ts` verifica mediante `useExchange` que 8 unidades disponibles y 3 reservadas permiten solicitar 6, sin restar las reservas dos veces. Los servicios de consulta están simulados y los datos son ficticios.

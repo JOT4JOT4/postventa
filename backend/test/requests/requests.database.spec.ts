@@ -54,7 +54,7 @@ databaseSuite('HU-01: persistencia PostgreSQL en esquema aislado', () => {
 
   it('rechaza detalles sin caso y motivos vacíos directamente en la BD', async () => {
     await expect(db.query(
-      'INSERT INTO postventa_registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, $2)', [2147483647, 30],
+      'INSERT INTO registro_producto(id_reclamo, id_detalle_ped) VALUES ($1, $2)', [2147483647, 30],
     )).rejects.toThrow();
     await expect(db.query(
       'INSERT INTO reclamo(id_venta, id_cliente, motivo) VALUES (10, 20, $1)', [' '],
@@ -80,7 +80,7 @@ databaseSuite('HU-01: persistencia PostgreSQL en esquema aislado', () => {
     await expect(db.query(`INSERT INTO reclamo(id_venta, id_cliente, motivo)
       VALUES (10, 999, 'Prueba ficticia')`)).rejects.toThrow();
     const saved = await service.create(input);
-    await expect(db.query(`INSERT INTO postventa_registro_producto(id_reclamo, id_detalle_ped)
+    await expect(db.query(`INSERT INTO registro_producto(id_reclamo, id_detalle_ped)
       VALUES ($1, 999)`, [saved.id])).rejects.toThrow();
   });
 

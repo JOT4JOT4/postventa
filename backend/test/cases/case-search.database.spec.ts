@@ -22,7 +22,7 @@ databaseSuite('HU-13: búsqueda y filtros de casos con PostgreSQL', () => {
     const [row]: { id_reclamo: number }[] = await db.query(`INSERT INTO reclamo(id_venta, id_cliente, motivo, estado)
       VALUES ($1, $2, 'Motivo ficticio de búsqueda', $3) RETURNING id_reclamo`, [sale, customer, status]);
     if (type) {
-      await db.query(`INSERT INTO postventa_registro(id_reclamo, tipo, fecha_registro) VALUES ($1, $2, $3)`,
+      await db.query(`INSERT INTO registro(id_reclamo, tipo, fecha_registro) VALUES ($1, $2, $3)`,
         [row.id_reclamo, type, date]);
     }
     return row.id_reclamo;

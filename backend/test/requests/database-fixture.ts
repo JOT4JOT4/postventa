@@ -15,10 +15,12 @@ import { CreateProductReturns1794652801000 } from '../../src/database/migrations
 import { CreateKpiSource1796688000000 } from '../../src/database/migrations/1796688000000-CreateKpiSource';
 import { EnableFinanceRefundResults1797000000000 } from '../../src/database/migrations/1797000000000-EnableFinanceRefundResults';
 import { AddHistoryUser1797100000000 } from '../../src/database/migrations/1797100000000-AddHistoryUser';
+import { CreateProductExchanges1797200000000 } from '../../src/database/migrations/1797200000000-CreateProductExchanges';
+import { AlignErpSchemaNames1797300000000 } from '../../src/database/migrations/1797300000000-AlignErpSchemaNames';
 
 export const databaseSuite = process.env.POSTVENTA_TEST_DATABASE_URL ? describe : describe.skip;
 
-export async function openTestDatabase(prefix: string): Promise<DataSource> {
+export async function openTestDatabase(prefix: string, through = Infinity): Promise<DataSource> {
   const url = process.env.POSTVENTA_TEST_DATABASE_URL;
   if (!url || !new URL(url).pathname.endsWith('_test')) {
     throw new Error('Utiliza exclusivamente una base cuyo nombre termine en _test.');
@@ -34,7 +36,9 @@ export async function openTestDatabase(prefix: string): Promise<DataSource> {
     migrations: [CreateRequests1792800000000, AlignRegistrationSchema1792886400000,
       AddCaseManagement1793000000000, BackfillInitialHistory1793088000000,
       CreateRefundRequests1794652800000, CreateProductReturns1794652801000, CreateKpiSource1796688000000,
-      EnableFinanceRefundResults1797000000000, AddHistoryUser1797100000000],
+      EnableFinanceRefundResults1797000000000, AddHistoryUser1797100000000,
+      CreateProductExchanges1797200000000, AlignErpSchemaNames1797300000000]
+      .filter(migration => Number(migration.name.slice(-13)) <= through),
     extra: { options: `-c search_path=${schema}` },
   });
   await db.initialize();

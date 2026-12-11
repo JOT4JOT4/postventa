@@ -244,6 +244,10 @@ services:
       FRONTEND_ORIGIN: http://localhost:5181
       POSTVENTA_DEMO_DATA: "false"
       DATABASE_SCHEMA: postventa
+      FINANCE_CALLBACK_TOKEN: ${FINANCE_CALLBACK_TOKEN:-}
+      FINANCE_EVENTS_URL: http://finanzas-api:3000/api/finanzas/integracion/eventos
+      FINANCE_API_KEY: ${POSTVENTA_FINANCE_API_KEY:-}
+      POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED: ${POSTVENTA_EXCHANGE_DISPATCH_CONFIRMED:-false}
       INVENTORY_SCHEMA: inventario
     ports: ["3005:3000"]
     networks:

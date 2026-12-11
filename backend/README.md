@@ -1,6 +1,6 @@
 # Backend de Postventa
 
-Aplicación NestJS con SSO de RRHH, roles vigentes de Postventa, registro y clasificación, consulta de casos, evaluación por estados, historial y resolución. No ejecuta cambios de producto, devoluciones de inventario o reembolsos financieros.
+Aplicación NestJS con SSO de RRHH, roles vigentes de Postventa, registro y clasificación, consulta de casos, evaluación por estados, historial y resolución. Registra cambios de producto, devoluciones y solicitudes de reembolso. Consulta Inventario e intercambia eventos y resultados con Finanzas.
 
 ## Organización y archivos
 
@@ -16,16 +16,15 @@ Aplicación NestJS con SSO de RRHH, roles vigentes de Postventa, registro y clas
 
 ## Arranque
 
-Usar el README de raíz: preparar `.env` y ejecutar `docker compose up --build -d --wait`.
-Compose prepara maestros mínimos ficticios, aplica las migraciones locales y carga los casos de demostración. Conserva el volumen y repite la carga sin duplicar ni sobrescribir casos.
+Para el Compose central, sigue el README de raíz y prepara el esquema compartido con la [guía de Neon](src/database/README.md#neon). El servicio inicia el servidor compilado con los datos del ERP.
 
 Fuera de Docker: instalar con `npm ci`, completar `.env`, preparar una base local con los antecedentes ficticios y ejecutar `npm run migration:run` antes de `npm run start:dev`. El procedimiento detallado está en la raíz; la base de Docker no publica puerto.
 
-Servidor y migraciones comparten `src/database/database-options.ts`. Requiere `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` y `DATABASE_PASSWORD`; puerto 5432 por defecto. `DATABASE_SSL=false` en Docker local; si se activa SSL, se verifica el certificado. Los errores de configuración no muestran valores privados.
+Servidor y migraciones comparten `src/database/database-options.ts`. Requiere `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` y `DATABASE_PASSWORD`; puerto 5432 por defecto. `DATABASE_SSL=false` para desarrollo local; si se activa SSL, se verifica el certificado. Los errores de configuración no muestran valores privados.
 
 El callback de Finanzas requiere `FINANCE_CALLBACK_TOKEN`. Reemplaza el valor de ejemplo por un secreto aleatorio largo en `.env` y configúralo también del lado de Finanzas; no compartas ni versionas el valor real.
 
-El modelo local usa `reclamo` y tablas `postventa_*`; las entidades no fijan un esquema remoto. Las migraciones de esta versión no adaptan los esquemas compartidos de otros equipos. No se ha acreditado conexión a la base real del curso.
+El modelo usa `reclamo`, `registro`, `registro_producto`, `historial` y `resolucion`. `DATABASE_SCHEMA` configura el esquema de Postventa y `INVENTORY_SCHEMA` las lecturas de Inventario. Para la publicación de reembolsos, consulta las variables de la [guía de Finanzas](src/refunds/README.md#acceso-entre-servicios).
 
 ## Verificación
 
@@ -42,7 +41,7 @@ Para el contrato de SSO, los secretos requeridos y los permisos por rol, consult
 
 ## SSO de RRHH y roles
 
-La API recibe `Authorization: Bearer <JWT>` emitido por RRHH. Valida HS256 con `JWT_SECRET`, `sub === employeeId`, `source === "db"`, `iat` y `exp`; la aplicación no autoriza según roles declarados por el token. `AuthGuard` consulta en cada solicitud `GET {RRHH_API_URL}/hr/modules/postventa/users` con `X-Caller-Module: postventa` y `X-Module-API-Key: {RRHH_MODULE_API_KEY}` para comprobar que la cuenta y el empleado continúan activos y cargar roles vigentes. RRHH requiere la misma clave privada en `MODULE_API_KEYS.postventa`. Ante indisponibilidad de RRHH, el acceso falla cerrado.
+El portal redirige a Postventa con `#token=<JWT>`. La API recibe `Authorization: Bearer <JWT>` emitido por RRHH. Valida HS256 con `JWT_SECRET`, `sub === employeeId`, `source === "db"`, `iat` y `exp`; la aplicación no autoriza según roles declarados por el token. `AuthGuard` consulta en cada solicitud `GET {RRHH_API_URL}/hr/modules/postventa/users` con `X-Caller-Module: postventa` y `X-Module-API-Key: {RRHH_MODULE_API_KEY}` para comprobar que la cuenta y el empleado continúan activos y cargar roles vigentes. RRHH requiere la misma clave privada en `MODULE_API_KEYS.postventa`. Ante indisponibilidad de RRHH, el acceso falla cerrado.
 
 Roles: `JEFE_POSTVENTA`, `ANALISTA_POSTVENTA`, `ASISTENTE_POSTVENTA`. Jefatura aprueba/rechaza/cierra, registra resoluciones, reembolsos y cambios de producto; Analista puede derivar casos a revisión; los tres roles pueden consultar, registrar solicitudes, capturar devoluciones y leer indicadores.
 

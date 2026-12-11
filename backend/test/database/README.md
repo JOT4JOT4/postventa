@@ -11,3 +11,13 @@ Ejecutar `npm test -- --runInBand test/database` desde backend, configurando `PO
 `database-options.spec.ts` comprueba `databaseOptions(read)` con variables ficticias: SSL local/remoto, certificado verificado, valores obligatorios, puerto y mensajes sin secretos. No abre conexiones. Complementa las pruebas con PostgreSQL que verifican las migraciones y la carga real.
 
 `demo.database.spec.ts` comprueba también diez devoluciones ficticias, repetición sin duplicados, conservación del motivo y cantidades acumuladas dentro de lo comprado. La preparación añade la columna de cantidad únicamente al esquema ficticio local.
+
+`history-migration.database.spec.ts` ejecuta migraciones hasta
+`1793088000000` para reproducir el esquema que recibe el relleno histórico.
+
+`erp-schema-names.database.spec.ts` usa el fixture compartido y todas las
+migraciones para comprobar los nombres de las tablas y el contenido de las vistas
+ERP. `relations(view)` devuelve los nombres de las tablas o vistas de interés en
+el esquema temporal. La prueba de reversión restaura los nombres históricos,
+elimina las vistas ERP, verifica que se conserven los datos y la fuente KPI, y
+vuelve a aplicar la migración.

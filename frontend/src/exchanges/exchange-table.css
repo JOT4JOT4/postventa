@@ -1,0 +1,35 @@
+.exchange-table-wrapper {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.exchange-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.exchange-table th,
+.exchange-table td {
+  padding: 0.75rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+}
+
+.exchange-table th {
+  font-weight: 700;
+}
+
+.exchange-table th:not(:first-child),
+.exchange-table td:not(:first-child) {
+  text-align: center;
+}
+
+.exchange-table td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+

@@ -6,7 +6,24 @@ export function kpiSourceName(schema = 'public'): string {
   return `"${validated}"."postventa_datos_kpi"`;
 }
 
-export function createKpiSourceSql(schema = 'public'): string {
+/** Nombres físicos de las tablas propias que consume la vista. */
+export interface KpiSourceTables {
+  history: string;
+  registration: string;
+  resolution: string;
+}
+
+/** Nombres vigentes, iguales a los del esquema `postventa` del ERP compartido. */
+export const KPI_SOURCE_TABLES: KpiSourceTables = {
+  history: 'historial', registration: 'registro', resolution: 'resolucion',
+};
+
+/** Nombres anteriores a 1797300000000; solo los usa la migración histórica. */
+export const LEGACY_KPI_SOURCE_TABLES: KpiSourceTables = {
+  history: 'postventa_historial', registration: 'postventa_registro', resolution: 'postventa_resolucion',
+};
+
+export function createKpiSourceSql(schema = 'public', names: KpiSourceTables = KPI_SOURCE_TABLES): string {
   const view = kpiSourceName(schema);
   const table = (name: string) => `"${schema.trim()}"."${name}"`;
   return `CREATE VIEW ${view} AS
@@ -14,7 +31,7 @@ export function createKpiSourceSql(schema = 'public'): string {
       SELECT h.*, row_number() OVER w AS posicion,
         lag(estado_nuevo) OVER w AS estado_previo,
         lag(fecha_cambio) OVER w AS fecha_previa
-      FROM ${table('postventa_historial')} h
+      FROM ${table(names.history)} h
       WINDOW w AS (PARTITION BY id_reclamo ORDER BY id_historial)
     ), historial AS (
       SELECT id_reclamo, count(*) AS cantidad_eventos,
@@ -66,9 +83,9 @@ export function createKpiSourceSql(schema = 'public'): string {
             THEN 'resolucion_sin_estado_terminal' END
         ],NULL)::text[] AS observaciones_datos
       FROM ${table('reclamo')} r
-      LEFT JOIN ${table('postventa_registro')} m USING(id_reclamo)
+      LEFT JOIN ${table(names.registration)} m USING(id_reclamo)
       LEFT JOIN historial h USING(id_reclamo)
-      LEFT JOIN ${table('postventa_resolucion')} s USING(id_reclamo)
+      LEFT JOIN ${table(names.resolution)} s USING(id_reclamo)
       LEFT JOIN ${table('devolucion')} d USING(id_reclamo)
       LEFT JOIN ${table('reembolso')} re USING(id_reclamo)
     )

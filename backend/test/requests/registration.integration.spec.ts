@@ -45,7 +45,7 @@ databaseSuite('HU-01: HTTP y PostgreSQL con el esquema compartido', () => {
     const result = await request(app.getHttpServer()).post('/postventa/solicitudes').send(validInput).expect(201);
     expect(result.body).toMatchObject({ customerId: 20, status: 'Abierto', type: 'Reclamo', purchaseItemIds: [30, 31] });
     const rows = await db.query(`SELECT r.id_reclamo, r.id_venta, r.id_cliente, m.tipo
-      FROM reclamo r JOIN postventa_registro m USING (id_reclamo) WHERE id_reclamo = $1`, [result.body.id]);
+      FROM reclamo r JOIN registro m USING (id_reclamo) WHERE id_reclamo = $1`, [result.body.id]);
     expect(rows).toEqual([{ id_reclamo: result.body.id, id_venta: 10, id_cliente: 20, tipo: 'Reclamo' }]);
   });
 

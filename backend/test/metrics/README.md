@@ -11,3 +11,5 @@ Estas pruebas usan exclusivamente PostgreSQL local desechable. La vista se consu
 | `kpi-source.spec.ts` | Validación del identificador de esquema, normalización y rechazo de entradas no permitidas antes de generar SQL. |
 
 Ejecutar desde backend `npm test -- --runInBand test/metrics`. Para las suites de base debe estar definida `POSTVENTA_TEST_DATABASE_URL`, local y con nombre terminado en `_test`. El fixture elimina únicamente su esquema temporal. La suite Docker existente incluye estas pruebas y una base PostgreSQL efímera en red interna, sin conectarse a Neon.
+
+`exchange-completion.fixture.ts`: `prepareCompletedExchange(db,caseId)` prepara reemplazo y evidencia de despacho ficticios en el esquema aislado de pruebas para verificar las fechas KPI de un cambio realmente cerrado. La prueba confirma temporalmente el contrato solo en su proceso y restaura la configuración anterior; no acredita un acuerdo real entre módulos.

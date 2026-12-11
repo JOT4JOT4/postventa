@@ -20,9 +20,11 @@ export class RefundsController {
     return this.refunds.findForCase(id);
   }
 
+  /**
+   * Consulta de Finanzas (contrato de reembolsos v1): su puente HTTP la llama sin
+   * credenciales y solo expone los campos del contrato. En el ERP queda en la red interna.
+   */
   @Get('api/postventa/reembolsos/:id_reembolso')
-  @UseGuards(AuthGuard, RolesGuard)
-  @Roles(...ALL_USER_ROLES)
   findById(@Param('id_reembolso', PositiveIdPipe) id: number) {
     return this.refunds.findById(id);
   }
@@ -42,5 +44,13 @@ export class RefundsController {
   @Roles(...MANAGER_ROLES)
   create(@Param('id', PositiveIdPipe) id: number, @Body() input: CreateRefundDto) {
     return this.refunds.create(id, input);
+  }
+
+  @Post('postventa/solicitudes/:id/reembolsos/enviar-finanzas')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(...MANAGER_ROLES)
+  resendToFinance(@Param('id', PositiveIdPipe) id: number) {
+    return this.refunds.resendToFinance(id);
   }
 }

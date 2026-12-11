@@ -5,7 +5,7 @@ import { RefundSection } from '../src/refunds/RefundSection';
 import { fetchMock, response } from './case-fixtures';
 
 const refund = { id: 8, caseId: 101, purchaseId: 10, customerId: 20,
-  amount: '1500.25', status: 'Pendiente', requestedAt: '2026-11-14T12:00:00Z' };
+  amount: '15000.00', status: 'Pendiente', requestedAt: '2026-11-14T12:00:00Z' };
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -23,13 +23,13 @@ describe('HU-10: registro y consulta de reembolso desde el caso', () => {
   it('registra el monto, muestra antecedentes y mantiene la solicitud en consulta', async () => {
     fetchMock.mockResolvedValueOnce(response([])).mockResolvedValueOnce(response(refund));
     const user = await consult();
-    await user.type(await screen.findByLabelText('Monto a reembolsar'), '1500,25');
+    await user.type(await screen.findByLabelText('Monto a reembolsar'), '15000');
     await user.click(screen.getByRole('button', { name: 'Registrar solicitud de reembolso' }));
     expect(await screen.findByText('Pendiente')).toBeInTheDocument();
     const [url, options] = fetchMock.mock.calls[1];
     expect(url).toContain('/postventa/solicitudes/101/reembolsos');
     expect(options.method).toBe('POST');
-    expect(JSON.parse(options.body)).toEqual({ amount: '1500.25' });
+    expect(JSON.parse(options.body)).toEqual({ amount: '15000' });
     expect(screen.getByText('#101')).toBeInTheDocument();
     expect(screen.getByText('#10')).toBeInTheDocument();
     expect(screen.getByText('#20')).toBeInTheDocument();
@@ -59,12 +59,12 @@ describe('HU-10: registro y consulta de reembolso desde el caso', () => {
     expect(screen.queryByLabelText('Monto a reembolsar')).not.toBeInTheDocument();
   });
 
-  it.each(['0', '-1', '0.001', '1e3'])('rechaza monto inválido %s sin enviarlo al servidor', async value => {
+  it.each(['0', '-1', '0.001', '1e3', '1500,25', '1.500'])('rechaza monto inválido %s sin enviarlo al servidor', async value => {
     fetchMock.mockResolvedValueOnce(response([]));
     const user = await consult();
     await user.type(await screen.findByLabelText('Monto a reembolsar'), value);
     await user.click(screen.getByRole('button', { name: 'Registrar solicitud de reembolso' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ingresa un monto positivo');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ingresa un monto entero en pesos');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

@@ -12,10 +12,11 @@ import { ReturnEntity } from '../returns/return.entity';
 import { CreateRefundDto } from './create-refund.dto';
 import { RefundEntity } from './refund.entity';
 import { readRefundById, readRefunds } from './refund-reader';
+import { FinanceRefundPublisher } from './finance-refund.publisher';
 
 @Injectable()
 export class RefundsService {
-  constructor(private readonly db: DataSource) {}
+  constructor(private readonly db: DataSource, private readonly finance: FinanceRefundPublisher) {}
 
   private async operation<T>(action: () => Promise<T>): Promise<T> {
     try { return await action(); }
@@ -68,7 +69,26 @@ export class RefundsService {
     }));
   }
 
-  create(caseId: number, input: CreateRefundDto) {
+  /** Registra la solicitud y, después de confirmarla, la informa a Finanzas. */
+  async create(caseId: number, input: CreateRefundDto) {
+    const refund = await this.register(caseId, input);
+    const envioFinanzas = await this.finance.publish(refund);
+    return { ...refund, envioFinanzas };
+  }
+
+  /** Reenvía a Finanzas la solicitud de un caso; el sobre es idéntico al original. */
+  resendToFinance(caseId: number) {
+    return this.operation(async () => {
+      const [refund] = await readRefunds(this.db.manager, caseId);
+      if (!refund) throw new NotFoundException('El caso no tiene una solicitud de reembolso.');
+      if (refund.status !== 'Pendiente') {
+        throw new ConflictException('Finanzas ya informó un resultado para este reembolso.');
+      }
+      return { ...refund, envioFinanzas: await this.finance.publish(refund) };
+    });
+  }
+
+  private register(caseId: number, input: CreateRefundDto) {
     return this.operation(() => this.db.transaction(async manager => {
       const caseRecord = await manager.findOne(RequestEntity, {
         where: { id: caseId }, lock: { mode: 'pessimistic_write' },

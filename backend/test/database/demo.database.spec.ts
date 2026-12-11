@@ -13,8 +13,8 @@ describe('Protección de datos ficticios', () => {
 databaseSuite('Datos iniciales reproducibles del Sprint 2', () => {
   let db: DataSource;
   const tables = ['cliente', 'pedido', 'venta', 'inv_producto', 'detalle_pedido',
-    'reclamo', 'postventa_registro', 'postventa_registro_producto', 'postventa_historial',
-    'postventa_resolucion', 'reembolso', 'devolucion'];
+    'reclamo', 'registro', 'registro_producto', 'historial',
+    'resolucion', 'reembolso', 'devolucion'];
   beforeAll(async () => {
     db = await openTestDatabase('demo_seed');
     await loadDemoData(db, 'prepare');
@@ -33,7 +33,7 @@ databaseSuite('Datos iniciales reproducibles del Sprint 2', () => {
     const before = await counts();
     for (const count of Object.values(before)) expect(count).toBeGreaterThanOrEqual(10);
     expect(before.reclamo).toBe(40);
-    expect(before.postventa_resolucion).toBe(10);
+    expect(before.resolucion).toBe(10);
     expect(before.reembolso).toBe(10);
     expect(before.devolucion).toBe(10);
     await Promise.all([loadDemoData(db, 'seed'), loadDemoData(db, 'seed')]);
@@ -62,11 +62,11 @@ databaseSuite('Datos iniciales reproducibles del Sprint 2', () => {
   it('los casos coinciden con el cliente y los productos de su venta', async () => {
     const invalid = await db.query(`SELECT r.id_reclamo FROM reclamo r
       JOIN venta v ON v.id_venta=r.id_venta JOIN pedido p ON p.id_pedido=v.id_pedido
-      JOIN postventa_registro_producto rp ON rp.id_reclamo=r.id_reclamo
+      JOIN registro_producto rp ON rp.id_reclamo=r.id_reclamo
       JOIN detalle_pedido dp ON dp.id_detalle_ped=rp.id_detalle_ped
       WHERE r.id_cliente<>p.id_cliente OR dp.id_pedido<>p.id_pedido`);
     expect(invalid).toEqual([]);
-    expect(await db.query(`SELECT h.id_historial FROM postventa_historial h
+    expect(await db.query(`SELECT h.id_historial FROM historial h
       WHERE h.estado_nuevo='Rechazado' AND length(trim(coalesce(h.nota,'')))=0`)).toEqual([]);
   });
 

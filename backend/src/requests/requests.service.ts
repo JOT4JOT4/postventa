@@ -38,10 +38,10 @@ export class RequestsService {
         }));
         const registration = await manager.save(RequestRegistrationEntity,
           manager.create(RequestRegistrationEntity, { requestId: request.id, type: input.type }));
-        await manager.query(`INSERT INTO postventa_historial
+        await manager.query(`INSERT INTO historial
           (id_reclamo,estado_anterior,estado_nuevo,nota,fecha_cambio,usuario_id,usuario_nombre)
           SELECT id_reclamo,NULL,$2,$3,fecha_registro,$4,$5
-          FROM postventa_registro WHERE id_reclamo=$1`,
+          FROM registro WHERE id_reclamo=$1`,
         [request.id, INITIAL_STATUS, 'Registro inicial de solicitud', user?.id ?? null, user?.name ?? null]);
         await manager.save(RequestItemEntity, input.purchaseItemIds.map((purchaseItemId) =>
           manager.create(RequestItemEntity, { requestId: request.id, purchaseItemId }),
